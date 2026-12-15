@@ -257,7 +257,8 @@
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
-      word-break: break-word;
+      overflow-wrap: break-word;
+      word-break: normal;
     }
     .tile-icon { font-size: clamp(11px, 1.3vw, 17px); line-height: 1; }
     .tile-icon.vaggo-q {
@@ -279,7 +280,7 @@
     .side-left .owner-strip { left: 0; top: 0; bottom: 0; width: 3.5px; }
     .side-right .owner-strip { right: 0; top: 0; bottom: 0; width: 3.5px; }
 
-    /* Small owner icon placed above/beside owned property square */
+    /* Small owner icon placed whole right outside the property square's inner border */
     .owner-badge {
       position: absolute;
       z-index: 9;
@@ -294,10 +295,10 @@
       justify-content: center;
       pointer-events: none;
     }
-    .side-bottom .owner-badge { top: -12px; left: 50%; transform: translateX(-50%); }
-    .side-top .owner-badge { bottom: -12px; left: 50%; transform: translateX(-50%); }
-    .side-left .owner-badge { right: -12px; top: 50%; transform: translateY(-50%); }
-    .side-right .owner-badge { left: -12px; top: 50%; transform: translateY(-50%); }
+    .side-bottom .owner-badge { bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); }
+    .side-top .owner-badge { top: calc(100% + 2px); left: 50%; transform: translateX(-50%); }
+    .side-left .owner-badge { left: calc(100% + 2px); top: 50%; transform: translateY(-50%); }
+    .side-right .owner-badge { right: calc(100% + 2px); top: 50%; transform: translateY(-50%); }
 
     /* CORNER SQUARES */
     .tile.corner .tile-inner {
@@ -394,7 +395,7 @@
       50% { box-shadow: 0 0 0 2px #fff, 0 0 0 10px rgba(245, 158, 11, 0.2), 0 5px 12px rgba(0,0,0,0.65); }
     }
 
-    /* CLASSIC MONOPOLY CENTER */
+    /* CLASSIC MONOPOLY CENTER (No z-index so outer tiles & owner badges stay unclipped) */
     .board-center {
       grid-column: 2 / 11;
       grid-row: 2 / 11;
@@ -406,7 +407,6 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      z-index: 3;
     }
 
     .deck-card {
@@ -467,11 +467,11 @@
       text-transform: uppercase;
     }
 
-    /* PERSISTENT RESTING DICE ON BOARD (Always visible even when idle) */
+    /* PERSISTENT RESTING DICE ON BOARD */
     .resting-dice-tray {
       position: absolute;
-      bottom: 10px;
-      left: 12px;
+      bottom: 30px;
+      left: 30px;
       display: flex;
       align-items: center;
       gap: 7px;
@@ -479,7 +479,7 @@
       background: rgba(22, 29, 25, 0.12);
       border: 1.5px solid rgba(22, 29, 25, 0.25);
       border-radius: 10px;
-      z-index: 6;
+      z-index: 1;
       pointer-events: none;
     }
     .small-pip-die {
@@ -2001,7 +2001,6 @@
     const me = room.players.find(p => p.seat === mySeat);
     const isMyTurn = Boolean(activePlayer && activePlayer.seat === mySeat && room.phase !== 'GAME_OVER');
 
-    // Always keep resting pip dice on the board synced
     const rd0 = document.getElementById('restDie0');
     const rd1 = document.getElementById('restDie1');
     if (rd0 && rd1) {
@@ -2052,7 +2051,6 @@
     const canTrade = Boolean(me && !me.bankrupt && ['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase) && !room.trade);
     document.getElementById('topTradeBtn').classList.toggle('hidden', !canTrade);
 
-    // Right status strip + quick fallback roll/end buttons
     const turnLabel = document.getElementById('sideTurnLabel');
     if (activePlayer) {
       turnLabel.innerHTML = `${renderTokenIcon(activePlayer.token, 15)} ${esc(activePlayer.name)}'s Turn ${activePlayer.inJail ? '(Jail)' : ''}`;
@@ -2067,7 +2065,6 @@
     document.getElementById('skipOfflineBtn').classList.toggle('hidden', !showSkip);
     document.getElementById('roomCodeBadge').textContent = `ROOM ${room.code}`;
 
-    // Right Player Cards with pip mini dice & deed matrix
     const sidebarEl = document.getElementById('sidebar');
     sidebarEl.innerHTML = room.players.map((p, i) => {
       const isTurn = i === room.turnIndex;
