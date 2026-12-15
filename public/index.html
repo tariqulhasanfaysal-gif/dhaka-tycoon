@@ -339,7 +339,7 @@
       color: var(--ink);
     }
 
-    /* FLOATING TOKEN OVERLAY (Enables smooth visible hopping across squares!) */
+    /* FLOATING TOKEN OVERLAY (Smooth square-by-square hopping) */
     .token-layer {
       position: absolute;
       inset: 0;
@@ -467,6 +467,41 @@
       text-transform: uppercase;
     }
 
+    /* PERSISTENT RESTING DICE ON BOARD (Always visible even when idle) */
+    .resting-dice-tray {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 8px;
+      background: rgba(22, 29, 25, 0.12);
+      border: 1.5px solid rgba(22, 29, 25, 0.25);
+      border-radius: 10px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .small-pip-die {
+      width: 28px;
+      height: 28px;
+      background: #ffffff;
+      border: 2px solid #111;
+      border-radius: 6px;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 3px;
+      place-items: center;
+    }
+    .small-pip-die .pip {
+      width: 4.5px;
+      height: 4.5px;
+      background: #111;
+      border-radius: 50%;
+    }
+
     /* ANIMATED ROLLING DICE LAYER INSIDE BOARD CENTER */
     .dice-stage {
       position: absolute;
@@ -478,7 +513,7 @@
       gap: 10px;
       z-index: 16;
       pointer-events: none;
-      background: rgba(14, 32, 35, 0.16);
+      background: rgba(14, 32, 35, 0.2);
     }
     .dice-stage-row {
       display: flex;
@@ -487,8 +522,8 @@
       justify-content: center;
     }
     .big-die {
-      width: clamp(46px, 5.8vw, 66px);
-      height: clamp(46px, 5.8vw, 66px);
+      width: clamp(48px, 6vw, 68px);
+      height: clamp(48px, 6vw, 68px);
       background: linear-gradient(145deg, #ffffff 0%, #e5e7eb 100%);
       border: 2.5px solid #111;
       border-radius: 12px;
@@ -531,7 +566,7 @@
       letter-spacing: 0.5px;
     }
 
-    /* CENTER-BOARD POPUP OVERLAY (Matches Monopoly Online Video!) */
+    /* CENTER-BOARD POPUP OVERLAY */
     .center-popup-layer {
       position: absolute;
       inset: 0;
@@ -642,11 +677,7 @@
       border-bottom: 1px dashed #e5e7eb;
     }
 
-    /* Outcome Flash Popup (Free Parking / Card / Rent / Tax) */
-    .outcome-icon-big {
-      font-size: 40px;
-      line-height: 1;
-    }
+    .outcome-icon-big { font-size: 40px; line-height: 1; }
     .outcome-amount-pill {
       font-size: 16px;
       font-weight: 900;
@@ -655,7 +686,7 @@
       background: rgba(0,0,0,0.35);
     }
 
-    /* RIGHT SIDEBAR (Players + BANK + HISTORY matching video) */
+    /* RIGHT SIDEBAR */
     .side-col {
       width: 350px;
       height: var(--board-size);
@@ -749,26 +780,31 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Mini dice shown on active player's card (like video) */
+    /* Mini pip dice on active player card */
     .mini-dice {
       display: inline-flex;
       gap: 3px;
     }
     .mini-die {
-      width: 19px;
-      height: 19px;
+      width: 21px;
+      height: 21px;
       background: #fff;
-      color: #111;
       border: 1.5px solid #111;
       border-radius: 4px;
-      font-size: 11px;
-      font-weight: 900;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 2px;
+      place-items: center;
+    }
+    .mini-die .pip {
+      width: 3.5px;
+      height: 3.5px;
+      background: #111;
+      border-radius: 50%;
     }
 
-    /* Classic Monopoly Online miniature deed-slot matrix */
+    /* Compact Monopoly deed-slot matrix */
     .deed-matrix {
       display: flex;
       flex-wrap: wrap;
@@ -809,7 +845,7 @@
       background: #fff;
     }
 
-    /* BANK BAR (Target for flying banknotes!) */
+    /* BANK BAR */
     .bank-bar {
       flex-shrink: 0;
       background: linear-gradient(180deg, #9fb8a8 0%, #7d9b89 100%);
@@ -992,6 +1028,8 @@
       <div class="status-strip">
         <span id="sideTurnLabel" style="font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Waiting...</span>
         <div style="display:flex;align-items:center;gap:6px;">
+          <button id="quickRollBtn" class="btn btn-primary btn-sm hidden" onclick="socket.emit('rollDice')">🎲 Roll</button>
+          <button id="quickEndBtn" class="btn btn-primary btn-sm hidden" onclick="socket.emit('endTurn')">End ⏭</button>
           <button id="skipOfflineBtn" class="btn btn-danger btn-sm hidden" onclick="socket.emit('skipDisconnectedTurn')">Skip</button>
           <span class="timer-pill hidden" id="dockTimer">⏱ --s</span>
         </div>
@@ -1075,7 +1113,6 @@
     darkblue: '#0072bb'
   };
 
-  // Ordered groups for the compact Monopoly deed matrix on each player card
   const DEED_GROUPS = [
     { ids: [1, 3], color: '#8b4513' },
     { ids: [6, 8, 9], color: '#7cc6ef' },
@@ -1108,7 +1145,6 @@
   let sessionSuperseded = false;
   let lastSeenLogId = 0;
 
-  // Animation choreography state
   let animSeq = 0;
   let isAnimatingTurn = false;
   let visualPos = {};
@@ -1135,6 +1171,15 @@
       safe = safe.split(t.key).join(renderTokenIcon(t.key, 13));
     });
     return safe;
+  }
+
+  function renderDieFaceHtml(val) {
+    const active = PIP_MAP[val] || [4];
+    let html = '';
+    for (let i = 0; i < 9; i++) {
+      html += active.includes(i) ? '<span class="pip"></span>' : '<span></span>';
+    }
+    return html;
   }
 
   function buildTokenPicker() {
@@ -1372,17 +1417,8 @@
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  function renderDieFaceHtml(val) {
-    const active = PIP_MAP[val] || [4];
-    let html = '';
-    for (let i = 0; i < 9; i++) {
-      html += active.includes(i) ? '<span class="pip"></span>' : '<span></span>';
-    }
-    return html;
-  }
-
   /* =====================================================================
-     FLYING BANKNOTES CASHFLOW ANIMATION (Player <-> BANK or Player <-> Player)
+     FLYING BANKNOTES CASHFLOW ANIMATION
      ===================================================================== */
   function triggerCashflowFX(prevRoom, nextRoom) {
     if (!prevRoom || !nextRoom || !prevRoom.started) return;
@@ -1392,9 +1428,7 @@
       const pp = prevRoom.players.find(x => x.seat === np.seat);
       if (!pp) return;
       const diff = np.cash - pp.cash;
-      if (diff !== 0) {
-        deltas.push({ seat: np.seat, diff, name: np.name });
-      }
+      if (diff !== 0) deltas.push({ seat: np.seat, diff, name: np.name });
     });
     if (deltas.length === 0) return;
 
@@ -1418,10 +1452,8 @@
           const bill = document.createElement('div');
           bill.className = `flying-bill ${isGold ? 'bill-gold' : ''}`;
           bill.textContent = '৳';
-          const jx = (Math.random() - 0.5) * 26;
-          const jy = (Math.random() - 0.5) * 18;
-          bill.style.left = `${from.x + jx}px`;
-          bill.style.top = `${from.y + jy}px`;
+          bill.style.left = `${from.x + (Math.random() - 0.5) * 26}px`;
+          bill.style.top = `${from.y + (Math.random() - 0.5) * 18}px`;
           fxLayer.appendChild(bill);
 
           requestAnimationFrame(() => {
@@ -1451,30 +1483,23 @@
       setTimeout(() => pill.remove(), 1450);
     };
 
-    // Show floating delta pill for every changed player
     deltas.forEach(d => spawnDeltaPill(d.seat, d.diff));
 
     const losers = deltas.filter(d => d.diff < 0);
     const gainers = deltas.filter(d => d.diff > 0);
 
-    // Peer-to-peer transfer (e.g. rent or trade)
     if (losers.length === 1 && gainers.length === 1 && Math.abs(losers[0].diff) === gainers[0].diff) {
-      const fromCard = document.getElementById(`pcard-${losers[0].seat}`);
-      const toCard = document.getElementById(`pcard-${gainers[0].seat}`);
-      spawnBills(fromCard, toCard, gainers[0].diff, true);
+      spawnBills(document.getElementById(`pcard-${losers[0].seat}`), document.getElementById(`pcard-${gainers[0].seat}`), gainers[0].diff, true);
       return;
     }
 
-    // Bank cashflows
     let touchedBank = false;
     losers.forEach(l => {
-      const fromCard = document.getElementById(`pcard-${l.seat}`);
-      spawnBills(fromCard, bankEl, Math.abs(l.diff), false);
+      spawnBills(document.getElementById(`pcard-${l.seat}`), bankEl, Math.abs(l.diff), false);
       touchedBank = true;
     });
     gainers.forEach(g => {
-      const toCard = document.getElementById(`pcard-${g.seat}`);
-      spawnBills(bankEl, toCard, g.diff, true);
+      spawnBills(bankEl, document.getElementById(`pcard-${g.seat}`), g.diff, true);
       touchedBank = true;
     });
 
@@ -1486,7 +1511,7 @@
   }
 
   /* =====================================================================
-     ROOM UPDATE ORCHESTRATOR (Dice Roll -> Token Hop -> Cashflow -> Popup)
+     ROOM UPDATE ORCHESTRATOR
      ===================================================================== */
   socket.on('roomUpdate', async (room) => {
     const prev = prevRoomSnapshot;
@@ -1522,12 +1547,13 @@
       initBoardDOM(room);
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
+      renderCenterPopup(room);
       positionAllTokens(room);
+      requestAnimationFrame(() => positionAllTokens(room));
       prevRoomSnapshot = structuredClone(room);
       return;
     }
 
-    const rolledNow = Boolean(prev && prev.started && freshLogs.some(l => l.msg.includes('rolled')));
     const movedPlayer = prev && prev.started
       ? room.players.find(np => {
           const pp = prev.players.find(x => x.seat === np.seat);
@@ -1535,22 +1561,26 @@
         })
       : null;
 
+    const rolledNow = Boolean(
+      prev && prev.started && (
+        freshLogs.some(l => /rolled|failed 3rd roll/i.test(l.msg)) ||
+        (prev.phase === 'ROLL' && prev.turnIndex === room.turnIndex && room.phase !== 'ROLL')
+      )
+    );
+
     if (rolledNow || movedPlayer) {
       const mySeq = ++animSeq;
       isAnimatingTurn = true;
       outcomePopupData = null;
       if (outcomePopupTimer) clearTimeout(outcomePopupTimer);
 
-      // Update board/sidebar visuals (keep old positions visually until hop runs!)
       renderStaticBoardAndSidebar(prev, { hideCenterPopup: true });
 
-      // 1. ROLLING DICE ANIMATION ACROSS CENTER OF BOARD
       if (rolledNow) {
         await playDiceRollAnimation(room.dice, mySeq);
         if (mySeq !== animSeq) return;
       }
 
-      // 2. STEP-BY-STEP VISIBLE TOKEN HOPPING
       if (movedPlayer) {
         const oldP = prev.players.find(x => x.seat === movedPlayer.seat);
         const startPos = visualPos[movedPlayer.seat] ?? oldP.pos;
@@ -1561,16 +1591,12 @@
         if (mySeq !== animSeq) return;
       }
 
-      // Sync all positions & update full UI
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
       isAnimatingTurn = false;
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
       positionAllTokens(room);
-
-      // 3. FLYING BANKNOTES CASHFLOW ANIMATION
       triggerCashflowFX(prev, room);
 
-      // 4. OUTCOME POPUP FOR LANDINGS (Special tiles, Cards, Rent, Tax, Jail)
       const outcome = buildLandingOutcomePopup(prev, room, freshLogs);
       if (outcome) {
         showOutcomeFlashPopup(outcome, room);
@@ -1578,11 +1604,11 @@
         renderCenterPopup(room);
       }
     } else {
-      // Non-roll update (buying property, building, auction bid, trade, end turn)
       animSeq++;
       isAnimatingTurn = false;
+      document.getElementById('diceStage')?.classList.add('hidden');
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
-      if (room.phase === 'ROLL' || room.phase === 'AUCTION' || room.phase === 'DEBT_RESOLUTION') {
+      if (['ROLL', 'BUY_DECISION', 'AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(room.phase)) {
         outcomePopupData = null;
       }
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
@@ -1610,7 +1636,6 @@
     d0.classList.add('tumble-a');
     d1.classList.add('tumble-b');
 
-    // Rapidly cycle random faces while tumbling
     for (let i = 0; i < 8; i++) {
       if (seq !== animSeq) return;
       d0.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
@@ -1627,7 +1652,7 @@
       : `ROLLED ${finalDice[0]} + ${finalDice[1]} = ${sum}`;
     banner.classList.remove('hidden');
 
-    await sleep(580);
+    await sleep(620);
     if (seq !== animSeq) return;
     stage.classList.add('hidden');
   }
@@ -1670,7 +1695,6 @@
   }
 
   function buildLandingOutcomePopup(prev, room, freshLogs) {
-    // BUY_DECISION, AUCTION, DEBT_RESOLUTION, GAME_OVER already have dedicated interactive center popups!
     if (['BUY_DECISION', 'AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(room.phase)) {
       return null;
     }
@@ -1745,7 +1769,7 @@
     if (outcomePopupTimer) clearTimeout(outcomePopupTimer);
     outcomePopupTimer = setTimeout(() => {
       dismissOutcomePopup();
-    }, 2700);
+    }, 3000);
   }
 
   function dismissOutcomePopup() {
@@ -1890,6 +1914,12 @@
           <span>VAGGO</span>
         </div>
 
+        <!-- Always-visible resting pip dice on board -->
+        <div class="resting-dice-tray" id="restingDiceTray" title="Last Dice Roll">
+          <div class="small-pip-die" id="restDie0"></div>
+          <div class="small-pip-die" id="restDie1"></div>
+        </div>
+
         <!-- Animated Rolling Dice Stage -->
         <div class="dice-stage hidden" id="diceStage">
           <div class="dice-stage-row">
@@ -1909,7 +1939,6 @@
 
     boardEl.innerHTML = html;
 
-    // Create one persistent high-visibility token node per player
     const tokLayer = document.getElementById('tokenLayer');
     tokLayer.innerHTML = room.players.map(p => `
       <div class="board-token" id="board-tok-${p.seat}" style="border-color:${p.color};">
@@ -1925,7 +1954,6 @@
     if (!boardInitialized) return;
     const activePlayer = room.players[room.turnIndex];
 
-    // Group active players by their current visual tile so overlapping tokens fan out cleanly
     const byTile = {};
     room.players.forEach(p => {
       const el = document.getElementById(`board-tok-${p.seat}`);
@@ -1971,8 +1999,16 @@
 
     const activePlayer = room.players[room.turnIndex];
     const me = room.players.find(p => p.seat === mySeat);
+    const isMyTurn = Boolean(activePlayer && activePlayer.seat === mySeat && room.phase !== 'GAME_OVER');
 
-    // Update each board square in place (houses, mortgages, ownership badges)
+    // Always keep resting pip dice on the board synced
+    const rd0 = document.getElementById('restDie0');
+    const rd1 = document.getElementById('restDie1');
+    if (rd0 && rd1) {
+      rd0.innerHTML = renderDieFaceHtml(room.dice[0]);
+      rd1.innerHTML = renderDieFaceHtml(room.dice[1]);
+    }
+
     room.board.forEach((tile, idx) => {
       const tileEl = document.getElementById(`tile-${idx}`);
       const barEl = document.getElementById(`tile-bar-${idx}`);
@@ -2013,15 +2049,17 @@
       }
     });
 
-    // Topbar Trade button visibility
     const canTrade = Boolean(me && !me.bankrupt && ['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase) && !room.trade);
     document.getElementById('topTradeBtn').classList.toggle('hidden', !canTrade);
 
-    // Right status strip
+    // Right status strip + quick fallback roll/end buttons
     const turnLabel = document.getElementById('sideTurnLabel');
     if (activePlayer) {
       turnLabel.innerHTML = `${renderTokenIcon(activePlayer.token, 15)} ${esc(activePlayer.name)}'s Turn ${activePlayer.inJail ? '(Jail)' : ''}`;
     }
+    document.getElementById('quickRollBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'ROLL' && !isAnimatingTurn));
+    document.getElementById('quickEndBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'END_TURN' && !isAnimatingTurn));
+
     const showSkip = Boolean(
       activePlayer && activePlayer.seat !== mySeat && !activePlayer.connected &&
       !['AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(room.phase)
@@ -2029,7 +2067,7 @@
     document.getElementById('skipOfflineBtn').classList.toggle('hidden', !showSkip);
     document.getElementById('roomCodeBadge').textContent = `ROOM ${room.code}`;
 
-    // Right Player Cards with mini dice & compact deed matrix
+    // Right Player Cards with pip mini dice & deed matrix
     const sidebarEl = document.getElementById('sidebar');
     sidebarEl.innerHTML = room.players.map((p, i) => {
       const isTurn = i === room.turnIndex;
@@ -2059,7 +2097,7 @@
               </span>
             </div>
             <div class="p-cash-wrap">
-              ${isTurn ? `<div class="mini-dice"><span class="mini-die">${room.dice[0]}</span><span class="mini-die">${room.dice[1]}</span></div>` : ''}
+              ${isTurn ? `<div class="mini-dice"><span class="mini-die">${renderDieFaceHtml(room.dice[0])}</span><span class="mini-die">${renderDieFaceHtml(room.dice[1])}</span></div>` : ''}
               <span class="p-cash">৳${p.cash}</span>
             </div>
           </div>
@@ -2068,7 +2106,6 @@
       `;
     }).join('');
 
-    // History feed
     const logEl = document.getElementById('sideLogFeed');
     const wasAtTop = logEl.scrollTop < 12;
     logEl.innerHTML = room.logs.map(l => `<div>${formatLogHtml(l.msg)}</div>`).join('');
@@ -2080,12 +2117,12 @@
   }
 
   /* =====================================================================
-     CENTER-BOARD POPUP RENDERER (Matches video_1.mp4)
+     CENTER-BOARD POPUP RENDERER
      ===================================================================== */
   function renderCenterPopup(room) {
     const layer = document.getElementById('centerPopupLayer');
-    if (isAnimatingTurn) {
-      layer.innerHTML = '';
+    if (!layer || isAnimatingTurn) {
+      if (layer) layer.innerHTML = '';
       return;
     }
 
@@ -2093,7 +2130,6 @@
     const me = room.players.find(p => p.seat === mySeat);
     const isMyTurn = Boolean(activePlayer && activePlayer.seat === mySeat && room.phase !== 'GAME_OVER');
 
-    // 1. GAME OVER
     if (room.phase === 'GAME_OVER') {
       layer.innerHTML = `
         <div class="center-popup">
@@ -2109,7 +2145,6 @@
       return;
     }
 
-    // 2. PENDING TRADE OFFER
     if (room.trade) {
       const fromP = room.players.find(p => p.seat === room.trade.fromSeat);
       const toP = room.players.find(p => p.seat === room.trade.toSeat);
@@ -2136,7 +2171,6 @@
       return;
     }
 
-    // 3. DEBT RESOLUTION
     if (room.phase === 'DEBT_RESOLUTION' && room.debt) {
       const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
       const isDebtor = debtor && debtor.seat === mySeat;
@@ -2157,7 +2191,6 @@
       return;
     }
 
-    // 4. AUCTION POPUP
     if (room.phase === 'AUCTION' && room.auction) {
       const aTile = room.board[room.auction.tileId];
       const highP = room.players.find(p => p.seat === room.auction.highestBidderSeat);
@@ -2187,7 +2220,6 @@
       return;
     }
 
-    // 5. FOR SALE TITLE DEED POPUP (Just like 00:07 & 00:21 in video!)
     if (room.phase === 'BUY_DECISION') {
       const tile = room.board[activePlayer.pos];
       const headerBg = GROUP_COLORS[tile.group] || '#334155';
@@ -2242,8 +2274,14 @@
       return;
     }
 
-    // 6. FLASH OUTCOME POPUP (Free Parking / Card / Rent / Tax / Jail — like 00:25 in video!)
     if (outcomePopupData) {
+      let footerBtn = `<button class="btn btn-secondary btn-sm" onclick="dismissOutcomePopup()">Continue</button>`;
+      if (isMyTurn && room.phase === 'END_TURN') {
+        footerBtn = `<div class="cp-btn-row"><button class="btn btn-primary" onclick="dismissOutcomePopup();socket.emit('endTurn')">END TURN</button><button class="btn btn-secondary" onclick="dismissOutcomePopup()">Manage Board</button></div>`;
+      } else if (isMyTurn && room.phase === 'ROLL') {
+        footerBtn = `<button class="btn btn-primary" onclick="dismissOutcomePopup();socket.emit('rollDice')">🎲 ROLL AGAIN</button>`;
+      }
+
       layer.innerHTML = `
         <div class="center-popup" style="border-color:${outcomePopupData.accent || '#d5ebe8'};">
           <div class="cp-head"><div class="cp-title" style="color:${outcomePopupData.accent || '#fff'};">${esc(outcomePopupData.title)}</div></div>
@@ -2251,19 +2289,22 @@
             <div class="outcome-icon-big">${outcomePopupData.icon}</div>
             <div style="font-size:13px;font-weight:700;line-height:1.35;">${formatLogHtml(outcomePopupData.message)}</div>
             ${outcomePopupData.amountText ? `<div class="outcome-amount-pill" style="color:${outcomePopupData.amountColor};">${esc(outcomePopupData.amountText)}</div>` : ''}
-            <button class="btn btn-secondary btn-sm" onclick="dismissOutcomePopup()">Continue</button>
+            ${footerBtn}
           </div>
         </div>
       `;
       return;
     }
 
-    // 7. MY TURN: ROLL DICE or END TURN POPUP (Exact layout from 00:00 & 00:10 in video!)
     if (isMyTurn && (room.phase === 'ROLL' || room.phase === 'END_TURN')) {
       const actionHtml = room.phase === 'ROLL'
         ? `
-          <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
-            <button class="btn btn-primary" style="margin-top:0;padding:12px;" onclick="socket.emit('rollDice')">ROLL DICE</button>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;">
+              <div class="small-pip-die">${renderDieFaceHtml(room.dice[0])}</div>
+              <div class="small-pip-die">${renderDieFaceHtml(room.dice[1])}</div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:0;padding:11px;" onclick="socket.emit('rollDice')">🎲 ROLL DICE</button>
             ${activePlayer.inJail && activePlayer.cash >= 50
               ? `<button class="btn btn-gold btn-sm" style="width:100%;" onclick="socket.emit('payJailFine')">Pay ৳50 Bail</button>`
               : ''}
@@ -2278,7 +2319,7 @@
 
       layer.innerHTML = `
         <div class="center-popup">
-          <div class="cp-head"><div class="cp-title">${esc(activePlayer.name)}</div></div>
+          <div class="cp-head"><div class="cp-title">${esc(activePlayer.name)}'s Turn</div></div>
           <div class="cp-body">
             <div class="cp-turn-row">
               <div class="cp-token-showcase" style="border-color:${activePlayer.color};">${renderTokenIcon(activePlayer.token, 44)}</div>
@@ -2290,7 +2331,6 @@
       return;
     }
 
-    // Otherwise leave the classic Monopoly board center clear while watching opponent!
     layer.innerHTML = '';
   }
 
