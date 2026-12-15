@@ -7,112 +7,578 @@
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
-      --bg: #0b1311;
-      --panel: #13201c;
-      --border: #233831;
+      --table-bg: #0f1b17;
+      --panel: #152520;
+      --border: #263d35;
       --text: #eef5f2;
-      --muted: #8fa89f;
+      --muted: #93ada4;
       --accent: #10b981;
       --accent-dark: #059669;
       --danger: #ef4444;
       --gold: #f59e0b;
+
+      /* Classic Monopoly board palette */
+      --board-mint: #cde6d0;
+      --tile-bg: #e7f3e8;
+      --tile-hover: #f5fbf5;
+      --ink: #161d19;
+      --board-size: min(calc(100dvh - 52px), calc(100vw - 370px));
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #172a23 0%, var(--table-bg) 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.in-game {
+      height: 100dvh;
+      overflow: hidden;
+    }
 
     /* TOP BAR */
-    .topbar { display: flex; justify-content: space-between; align-items: center; max-width: 1180px; margin: 0 auto; padding: 8px 12px; font-size: 12px; color: var(--muted); }
-    .conn-pill { padding: 3px 10px; border-radius: 999px; background: #13201c; border: 1px solid var(--border); font-weight: 700; }
+    .topbar {
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 14px;
+      background: rgba(9, 17, 14, 0.85);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .conn-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #13201c;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 11.5px;
+    }
 
-    /* LOBBY */
-    .lobby-wrap { max-width: 480px; margin: 20px auto; padding: 22px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; }
-    .lobby-title { font-size: 26px; font-weight: 800; color: var(--accent); text-align: center; }
+    /* LOBBY & ENTRY */
+    .lobby-wrap {
+      width: min(460px, 94vw);
+      margin: 26px auto;
+      padding: 22px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+    .lobby-title { font-size: 26px; font-weight: 900; color: var(--accent); text-align: center; letter-spacing: 0.5px; }
     .lobby-sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 14px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    label { display: block; font-size: 11.5px; color: var(--muted); margin: 11px 0 5px; text-transform: uppercase; letter-spacing: 0.5px; }
     input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #0b1311; color: var(--text); font-size: 14px; }
     .tokens { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
     .token-btn { font-size: 22px; padding: 8px 4px; border-radius: 10px; border: 2px solid var(--border); background: #0b1311; cursor: pointer; }
     .token-btn.selected { border-color: var(--accent); background: #132e26; }
     .token-btn.taken { opacity: 0.3; cursor: not-allowed; text-decoration: line-through; }
-    .btn { width: 100%; padding: 11px; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 12px; transition: 0.15s; }
+
+    .btn { width: 100%; padding: 10px 12px; border: none; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; margin-top: 10px; transition: 0.15s; }
     .btn-primary { background: var(--accent); color: #052016; }
     .btn-primary:hover:not(:disabled) { background: var(--accent-dark); color: #fff; }
     .btn-secondary { background: #1e312b; color: var(--text); border: 1px solid var(--border); }
     .btn-gold { background: var(--gold); color: #1f1300; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; margin-top: 0; width: auto; }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; margin-top: 0; width: auto; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .divider { text-align: center; color: var(--muted); margin: 16px 0 4px; font-size: 12px; }
+    .divider { text-align: center; color: var(--muted); margin: 16px 0 6px; font-size: 12px; }
     .join-row { display: flex; gap: 8px; }
     .join-row input { text-transform: uppercase; letter-spacing: 2px; font-weight: 700; text-align: center; }
     .join-row button { margin-top: 0; width: 120px; }
 
-    /* WAITING ROOM */
     .player-list { margin: 14px 0; display: flex; flex-direction: column; gap: 8px; }
     .lobby-player { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0b1311; border-radius: 10px; border: 1px solid var(--border); }
 
-    /* GAME LAYOUT: Board left/top, Action Dock + Players right/below */
-    .game-layout { display: grid; grid-template-columns: minmax(320px, 760px) 360px; gap: 14px; max-width: 1160px; margin: 4px auto 24px; padding: 0 10px; justify-content: center; align-items: start; }
-    @media (max-width: 960px) { .game-layout { grid-template-columns: 1fr; } }
+    /* SINGLE-SCREEN GAME LAYOUT */
+    .game-layout {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 12px;
+      overflow: hidden;
+    }
 
-    /* 11x11 BOARD */
-    .board { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); grid-template-rows: repeat(11, minmax(0, 1fr)); aspect-ratio: 1 / 1; width: 100%; background: #0f1b17; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; }
-    .tile { border: 1px solid #1d302a; display: flex; flex-direction: column; justify-content: space-between; position: relative; cursor: pointer; background: #12211c; overflow: hidden; padding: 1px; min-width: 0; min-height: 0; }
-    .tile:hover { background: #192e27; }
-    .tile.mortgaged { opacity: 0.48; }
-    .color-bar { height: 17%; min-height: 6px; width: 100%; display: flex; align-items: center; justify-content: center; font-size: clamp(7px, 0.8vw, 10px); border-radius: 2px; overflow: hidden; }
-    .tile-name { font-size: clamp(8px, 0.92vw, 10.5px); font-weight: 700; text-align: center; line-height: 1.05; padding: 0 1px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-    .tile-price { font-size: clamp(7.5px, 0.82vw, 9.5px); color: var(--muted); text-align: center; white-space: nowrap; }
-    .tile-tokens { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1px; font-size: clamp(10px, 1.3vw, 16px); line-height: 1; min-height: 12px; }
-    .owner-dot { position: absolute; bottom: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; }
+    /* CLASSIC MONOPOLY BOARD PROPORTIONS (1.45fr corners, 1fr sides) */
+    .board {
+      width: var(--board-size);
+      height: var(--board-size);
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1.45fr repeat(9, minmax(0, 1fr)) 1.45fr;
+      grid-template-rows: 1.45fr repeat(9, minmax(0, 1fr)) 1.45fr;
+      background: var(--board-mint);
+      border: 3px solid var(--ink);
+      border-radius: 4px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      color: var(--ink);
+      user-select: none;
+    }
 
-    /* BOARD CENTER (Clean branding, dice & log only — buttons never buried) */
-    .board-center { grid-column: 2 / 11; grid-row: 2 / 11; background: radial-gradient(circle, #142620 0%, #0b1311 100%); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: clamp(6px, 1.4vw, 16px); text-align: center; min-width: 0; min-height: 0; overflow: hidden; }
-    .center-title { font-size: clamp(14px, 2.2vw, 26px); font-weight: 900; color: var(--accent); letter-spacing: 0.8px; }
-    .center-sub { font-size: clamp(9.5px, 1vw, 12px); color: var(--muted); }
-    .dice-box { display: flex; gap: 10px; margin: 4px 0; }
-    .die { width: clamp(32px, 4.2vw, 46px); height: clamp(32px, 4.2vw, 46px); background: #fff; color: #111; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: clamp(16px, 2.1vw, 22px); font-weight: 900; box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
-    .log-feed { width: 100%; flex: 1; max-height: 55%; min-height: 52px; overflow-y: auto; background: rgba(0,0,0,0.38); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; text-align: left; font-size: clamp(10px, 1vw, 11.5px); color: #cde0d8; margin-top: 6px; }
-    .log-feed div { margin-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 2px; }
+    .tile {
+      border: 1px solid var(--ink);
+      background: var(--tile-bg);
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+    }
+    .tile:hover { background: var(--tile-hover); }
+    .tile.mortgaged { background: #c5cec6; }
+    .tile.mortgaged::after {
+      content: 'M';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: rgba(220, 38, 38, 0.45);
+      pointer-events: none;
+    }
 
-    /* SIDE COLUMN: ACTION DOCK + PLAYERS */
-    .side-col { display: flex; flex-direction: column; gap: 12px; }
-    .action-dock { background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .turn-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .turn-banner { background: #182c25; border: 1px solid var(--border); padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; flex: 1; text-align: center; }
-    .timer-pill { background: #0b1311; border: 1px solid var(--gold); color: var(--gold); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .actions .btn { margin-top: 0; width: auto; flex: 1 1 auto; min-width: 105px; padding: 10px 12px; font-size: 13px; }
-    .sub-panel { background: #0d1915; border: 1px solid var(--gold); border-radius: 10px; padding: 10px; font-size: 12.5px; text-align: center; }
-    .card-alert { background: #1f2937; border: 1px solid var(--gold); color: #fef3c7; padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+    /* 4-SIDE INWARD-FACING ORIENTATIONS */
+    .tile.side-bottom { flex-direction: column; }
+    .tile.side-top { flex-direction: column-reverse; }
+    .tile.side-left { flex-direction: row-reverse; }
+    .tile.side-right { flex-direction: row; }
 
-    .sidebar { display: flex; flex-direction: column; gap: 8px; }
-    .p-card { background: var(--panel); border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; }
-    .p-card.active { border-color: var(--accent); }
+    .color-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-color: var(--ink);
+    }
+    .side-bottom .color-bar { height: 22%; width: 100%; border-bottom: 1.5px solid var(--ink); flex-direction: row; }
+    .side-top .color-bar { height: 22%; width: 100%; border-top: 1.5px solid var(--ink); flex-direction: row; }
+    .side-left .color-bar { width: 22%; height: 100%; border-left: 1.5px solid var(--ink); flex-direction: column; }
+    .side-right .color-bar { width: 22%; height: 100%; border-right: 1.5px solid var(--ink); flex-direction: column; }
+    .color-bar.no-group { display: none; }
+
+    /* Classic miniature house & hotel pieces */
+    .house-pip {
+      width: 7px;
+      height: 7px;
+      background: #15803d;
+      border: 1px solid #fff;
+      border-radius: 1px;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+    }
+    .hotel-pip {
+      width: 12px;
+      height: 8px;
+      background: #dc2626;
+      border: 1px solid #fff;
+      border-radius: 2px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .side-left .hotel-pip, .side-right .hotel-pip { width: 8px; height: 12px; }
+
+    .tile-body {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px;
+      text-align: center;
+    }
+    .tile-name {
+      font-size: clamp(6.5px, 0.72vw, 9.5px);
+      font-weight: 800;
+      line-height: 1.05;
+      text-transform: uppercase;
+      letter-spacing: -0.2px;
+      color: var(--ink);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
+    }
+    .tile-icon {
+      font-size: clamp(11px, 1.4vw, 18px);
+      line-height: 1;
+    }
+    .tile-icon.vaggo-q {
+      font-weight: 900;
+      color: #ea580c;
+      font-family: Georgia, serif;
+      font-size: clamp(14px, 1.8vw, 24px);
+    }
+    .tile-price {
+      font-size: clamp(6.5px, 0.72vw, 9px);
+      font-weight: 700;
+      color: #2b3a31;
+      white-space: nowrap;
+    }
+
+    /* Ownership outer strip */
+    .owner-strip {
+      position: absolute;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .side-bottom .owner-strip { bottom: 0; left: 0; right: 0; height: 4px; }
+    .side-top .owner-strip { top: 0; left: 0; right: 0; height: 4px; }
+    .side-left .owner-strip { left: 0; top: 0; bottom: 0; width: 4px; }
+    .side-right .owner-strip { right: 0; top: 0; bottom: 0; width: 4px; }
+
+    /* Player tokens floating cleanly on tiles */
+    .tile-tokens {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      align-content: center;
+      gap: 2px;
+      pointer-events: none;
+      z-index: 4;
+      padding: 2px;
+    }
+    .tok-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(16px, 2vw, 23px);
+      height: clamp(16px, 2vw, 23px);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2.5px solid #111;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+      font-size: clamp(10px, 1.25vw, 14px);
+      line-height: 1;
+    }
+    .tok-chip.jailed { border-style: dashed; background: #fee2e2; }
+
+    /* CORNER SQUARES */
+    .tile.corner {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 3px;
+      background: #dcecdf;
+    }
+    .corner-big { font-size: clamp(13px, 1.8vw, 24px); font-weight: 900; line-height: 1; color: #dc2626; }
+    .corner-label { font-size: clamp(6.5px, 0.72vw, 9px); font-weight: 800; text-transform: uppercase; line-height: 1.1; }
+    .corner-sub { font-size: clamp(6px, 0.65vw, 8px); font-weight: 700; color: #374151; }
+    .jail-box {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 68%;
+      height: 68%;
+      background: #f97316;
+      border-left: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: clamp(6.5px, 0.72vw, 9px);
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+    }
+    .jail-visiting {
+      position: absolute;
+      bottom: 2px;
+      left: 3px;
+      font-size: clamp(5.5px, 0.6vw, 7.5px);
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* CLASSIC MONOPOLY CENTER */
+    .board-center {
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      background: var(--board-mint);
+      border: 1.5px solid var(--ink);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    .deck-card {
+      position: absolute;
+      width: 24%;
+      aspect-ratio: 1.5 / 1;
+      border: 2px dashed #1f3328;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 900;
+      font-size: clamp(7px, 0.85vw, 11px);
+      letter-spacing: 0.4px;
+      pointer-events: none;
+    }
+    .deck-samajik {
+      top: 10%;
+      left: 8%;
+      transform: rotate(-32deg);
+      background: rgba(59, 130, 246, 0.14);
+      border-color: #1d4ed8;
+      color: #1e3a8a;
+    }
+    .deck-vaggo {
+      bottom: 10%;
+      right: 8%;
+      transform: rotate(-32deg);
+      background: rgba(249, 115, 22, 0.16);
+      border-color: #c2410c;
+      color: #9a3412;
+    }
+
+    .monopoly-logo {
+      background: #ed1b24;
+      color: #fff;
+      border: 3px solid #fff;
+      outline: 2.5px solid var(--ink);
+      padding: clamp(5px, 1vw, 10px) clamp(12px, 2.2vw, 26px);
+      transform: rotate(-18deg);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .monopoly-logo-main {
+      font-size: clamp(14px, 2.3vw, 28px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 2px 2px 0 #7f1d1d;
+      white-space: nowrap;
+    }
+    .monopoly-logo-sub {
+      font-size: clamp(7px, 0.8vw, 10px);
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #fef08a;
+      text-transform: uppercase;
+    }
+
+    /* REAL PIP DICE */
+    .dice-tray {
+      display: flex;
+      gap: 12px;
+      padding: 8px 14px;
+      background: rgba(22, 29, 25, 0.08);
+      border: 1.5px solid rgba(22, 29, 25, 0.18);
+      border-radius: 12px;
+      margin-top: 6px;
+    }
+    .die {
+      width: clamp(32px, 3.8vw, 44px);
+      height: clamp(32px, 3.8vw, 44px);
+      background: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 0 3px 0 rgba(22, 29, 25, 0.35);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 5px;
+      place-items: center;
+    }
+    .pip {
+      width: clamp(5px, 0.65vw, 7px);
+      height: clamp(5px, 0.65vw, 7px);
+      background: #111;
+      border-radius: 50%;
+    }
+    .center-room-tag {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      font-size: clamp(8px, 0.8vw, 10.5px);
+      font-weight: 800;
+      color: #2c4a39;
+    }
+
+    /* SIDE COLUMN (Height-matched to board on desktop) */
+    .side-col {
+      width: 335px;
+      height: var(--board-size);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .action-dock {
+      flex-shrink: 0;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .turn-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .turn-banner {
+      background: #0d1814;
+      border: 1.5px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      flex: 1;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .timer-pill {
+      background: #0b1311;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .actions .btn { margin-top: 0; width: auto; flex: 1 1 auto; min-width: 95px; padding: 8px 10px; font-size: 12.5px; }
+    .sub-panel {
+      background: #0b1512;
+      border: 1px solid var(--gold);
+      border-radius: 9px;
+      padding: 8px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .card-alert {
+      background: #1f2937;
+      border: 1px solid var(--gold);
+      color: #fef3c7;
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+
+    .sidebar {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 2px;
+    }
+    .p-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .p-card.active { border-color: var(--accent); background: #182c25; }
     .p-card.bankrupt { opacity: 0.45; }
-    .p-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; }
-    .p-cash { color: var(--accent); font-size: 15px; }
-    .p-props { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-    .prop-chip { font-size: 10.5px; padding: 3px 6px; border-radius: 4px; color: #fff; font-weight: 600; cursor: pointer; }
+    .p-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+    .p-cash { color: var(--accent); font-size: 14px; font-weight: 800; }
+    .p-props { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .prop-chip {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+    }
 
-    /* MODAL */
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
+    .log-panel {
+      flex-shrink: 0;
+      height: 125px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .log-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      padding: 5px 10px;
+      background: #0f1b17;
+      border-bottom: 1px solid var(--border);
+    }
+    .log-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 9px;
+      font-size: 11px;
+      color: #cde0d8;
+      line-height: 1.35;
+    }
+    .log-feed div { margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 3px; }
+
+    /* MOBILE & NARROW SCREENS */
+    @media (max-width: 900px) {
+      body.in-game { height: auto; overflow-y: auto; }
+      .game-layout { flex-direction: column; overflow: visible; padding: 8px; }
+      :root { --board-size: min(96vw, 560px); }
+      .side-col { width: min(96vw, 560px); height: auto; }
+      .sidebar { max-height: 280px; }
+    }
+
+    /* MODALS */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
     .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; }
-    .modal-header { padding: 10px; border-radius: 8px; text-align: center; font-weight: 800; margin-bottom: 12px; color: #fff; }
+    .modal-header { padding: 10px; border-radius: 8px; text-align: center; font-weight: 900; margin-bottom: 12px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
     .rent-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); }
     .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .trade-box { background: #0b1311; border: 1px solid var(--border); border-radius: 8px; padding: 8px; max-height: 150px; overflow-y: auto; font-size: 12px; }
     .trade-item { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
     .trade-item input { width: auto; }
     .hidden { display: none !important; }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--accent); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 100; max-width: 92vw; text-align: center; }
+    .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--accent); color: #fff; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 100; max-width: 92vw; text-align: center; }
     .toast.err { background: var(--danger); border-color: #fca5a5; }
   </style>
 </head>
 <body>
 
   <div class="topbar">
-    <span>🇧🇩 <strong>DHAKA TYCOON</strong></span>
+    <span>🇧🇩 <strong style="color:var(--text);">DHAKA TYCOON</strong> <span id="topRoomLabel" style="margin-left:6px;"></span></span>
     <div style="display:flex;gap:8px;align-items:center;">
       <span id="connStatus" class="conn-pill">🟡 Connecting...</span>
       <button id="leaveSessionBtn" class="btn btn-secondary btn-sm hidden" onclick="leaveRoom()">Leave Room</button>
@@ -127,7 +593,7 @@
     <div class="lobby-sub">Online Multiplayer Board Game</div>
 
     <label>Your Name</label>
-    <input id="nameInput" type="text" placeholder="e.g. Tariqul" maxlength="16" />
+    <input id="nameInput" type="text" placeholder="e.g. Faysal" maxlength="16" />
 
     <label>Choose Token</label>
     <div class="tokens" id="tokenGrid">
@@ -163,7 +629,6 @@
   <div id="gameScreen" class="game-layout hidden">
     <div class="board" id="board"></div>
     <div class="side-col">
-      <!-- Dedicated Action Dock: right below board on mobile, top of sidebar on desktop -->
       <div class="action-dock">
         <div class="turn-row">
           <div class="turn-banner" id="dockTurnBanner">Loading...</div>
@@ -173,7 +638,13 @@
         <div id="dockSpecialPanel" class="hidden"></div>
         <div class="actions" id="dockActions"></div>
       </div>
+
       <div class="sidebar" id="sidebar"></div>
+
+      <div class="log-panel">
+        <div class="log-title">Game Feed</div>
+        <div class="log-feed" id="sideLogFeed"></div>
+      </div>
     </div>
   </div>
 
@@ -190,9 +661,26 @@
 <script>
   const socket = io();
   const STORAGE_KEY = 'dt_session_v2';
+
+  // Classic Monopoly property colors
   const GROUP_COLORS = {
-    brown: '#78350f', lightblue: '#0284c7', pink: '#db2777', orange: '#ea580c',
-    red: '#dc2626', yellow: '#ca8a04', green: '#16a34a', darkblue: '#1d4ed8'
+    brown: '#8b4513',
+    lightblue: '#7cc6ef',
+    pink: '#d93a96',
+    orange: '#f7941d',
+    red: '#ed1b24',
+    yellow: '#facc15',
+    green: '#1fb25a',
+    darkblue: '#0072bb'
+  };
+
+  const PIP_MAP = {
+    1: [4],
+    2: [2, 6],
+    3: [2, 4, 6],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
   };
 
   let mySeat = null;
@@ -241,6 +729,8 @@
     boardInitialized = false;
     closeModal();
     closeTradeModal();
+    document.body.classList.remove('in-game');
+    document.getElementById('topRoomLabel').textContent = '';
     const url = new URL(window.location);
     url.searchParams.delete('room');
     window.history.replaceState({}, '', url);
@@ -265,7 +755,6 @@
     }
   }
 
-  // Live countdown ticker
   setInterval(() => {
     const el = document.getElementById('dockTimer');
     if (!currentRoom || !currentRoom.phaseDeadline) {
@@ -295,7 +784,7 @@
   socket.on('disconnect', () => {
     const badge = document.getElementById('connStatus');
     badge.textContent = sessionSuperseded ? '⚪ Tab Replaced' : '🟡 Reconnecting...';
-    badge.style.color = sessionSuperseded ? '#8fa89f' : '#f59e0b';
+    badge.style.color = sessionSuperseded ? '#93ada4' : '#f59e0b';
   });
 
   socket.on('connect_error', () => {
@@ -306,7 +795,6 @@
 
   socket.on('sessionReplaced', (msg) => {
     sessionSuperseded = true;
-    // Do NOT clear localStorage so the newer active tab keeps its credentials
     resetLocalUI(false);
     showToast(msg || 'Opened in another tab. Use a Private/Incognito window for a second player.', true);
   });
@@ -424,13 +912,16 @@
     currentRoom = room;
     document.getElementById('entryScreen').classList.add('hidden');
     document.getElementById('leaveSessionBtn').classList.remove('hidden');
+    document.getElementById('topRoomLabel').textContent = `• Room ${room.code}`;
 
     if (!room.started) {
       boardInitialized = false;
+      document.body.classList.remove('in-game');
       document.getElementById('lobbyScreen').classList.remove('hidden');
       document.getElementById('gameScreen').classList.add('hidden');
       renderLobby(room);
     } else {
+      document.body.classList.add('in-game');
       document.getElementById('lobbyScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
       renderGame(room);
@@ -463,47 +954,135 @@
     document.getElementById('waitingNote').classList.toggle('hidden', isHost);
   }
 
-  function getGridCoords(idx) {
-    if (idx === 0) return { col: 11, row: 11 };
-    if (idx < 10) return { col: 11 - idx, row: 11 };
-    if (idx === 10) return { col: 1, row: 11 };
-    if (idx < 20) return { col: 1, row: 11 - (idx - 10) };
-    if (idx === 20) return { col: 1, row: 1 };
-    if (idx < 30) return { col: 1 + (idx - 20), row: 1 };
-    if (idx === 30) return { col: 11, row: 1 };
-    return { col: 11, row: 1 + (idx - 30) };
+  function getGridMeta(idx) {
+    if (idx === 0) return { col: 11, row: 11, side: 'corner' };
+    if (idx < 10) return { col: 11 - idx, row: 11, side: 'side-bottom' };
+    if (idx === 10) return { col: 1, row: 11, side: 'corner' };
+    if (idx < 20) return { col: 1, row: 11 - (idx - 10), side: 'side-left' };
+    if (idx === 20) return { col: 1, row: 1, side: 'corner' };
+    if (idx < 30) return { col: 1 + (idx - 20), row: 1, side: 'side-top' };
+    if (idx === 30) return { col: 11, row: 1, side: 'corner' };
+    return { col: 11, row: 1 + (idx - 30), side: 'side-right' };
+  }
+
+  function getSpecialIcon(tile) {
+    if (tile.type === 'vaggo') return `<div class="tile-icon vaggo-q">?</div>`;
+    if (tile.type === 'samajik') return `<div class="tile-icon">🎁</div>`;
+    if (tile.type === 'transport') {
+      if (tile.id === 5) return `<div class="tile-icon">🚇</div>`;
+      if (tile.id === 15) return `<div class="tile-icon">🚂</div>`;
+      if (tile.id === 25) return `<div class="tile-icon">✈️</div>`;
+      return `<div class="tile-icon">⛴️</div>`;
+    }
+    if (tile.type === 'utility') {
+      return `<div class="tile-icon">${tile.id === 12 ? '💡' : '💧'}</div>`;
+    }
+    if (tile.type === 'tax') {
+      return `<div class="tile-icon">${tile.id === 4 ? '🏛️' : '🧾'}</div>`;
+    }
+    return '';
+  }
+
+  function renderDiePips(elId, value) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const active = PIP_MAP[value] || [4];
+    let html = '';
+    for (let i = 0; i < 9; i++) {
+      html += active.includes(i) ? '<span class="pip"></span>' : '<span></span>';
+    }
+    el.innerHTML = html;
   }
 
   function initBoardDOM(room) {
     const boardEl = document.getElementById('board');
     let html = '';
+
     room.board.forEach((tile, idx) => {
-      const { col, row } = getGridCoords(idx);
-      const priceLabel = tile.price ? `৳${tile.price}` : (tile.amount ? `৳${tile.amount}` : '');
-      html += `
-        <div class="tile" id="tile-${idx}" style="grid-column:${col}; grid-row:${row};" onclick="openTileModal(${idx})">
-          <div class="color-bar" id="tile-bar-${idx}"></div>
-          <div class="tile-name">${esc(tile.name)}</div>
-          <div class="tile-tokens" id="tile-tokens-${idx}"></div>
-          <div class="tile-price">${priceLabel}</div>
-          <div class="owner-dot hidden" id="tile-dot-${idx}"></div>
-        </div>
-      `;
+      const { col, row, side } = getGridMeta(idx);
+
+      if (side === 'corner') {
+        let inner = '';
+        if (idx === 0) {
+          inner = `
+            <div class="corner-sub">COLLECT ৳200</div>
+            <div class="corner-big">GO</div>
+            <div class="corner-label">Padma Bridge</div>
+            <div style="color:#dc2626;font-weight:900;font-size:14px;line-height:1;">←</div>
+          `;
+        } else if (idx === 10) {
+          inner = `
+            <div class="jail-box"><span>🚦</span><span>AIRPORT</span><span>JAM</span></div>
+            <div class="jail-visiting">Just Visiting</div>
+          `;
+        } else if (idx === 20) {
+          inner = `
+            <div class="corner-label" style="color:#dc2626;">FREE</div>
+            <div style="font-size:clamp(14px,1.8vw,22px);line-height:1;">🌳</div>
+            <div class="corner-label">Hatirjheel</div>
+            <div class="corner-sub">Chill Spot</div>
+          `;
+        } else if (idx === 30) {
+          inner = `
+            <div class="corner-label" style="color:#dc2626;">GO TO</div>
+            <div style="font-size:clamp(14px,1.8vw,22px);line-height:1;">🚓</div>
+            <div class="corner-label">JAIL</div>
+            <div class="corner-sub">Wrong Way</div>
+          `;
+        }
+        html += `
+          <div class="tile corner" id="tile-${idx}" style="grid-column:${col}; grid-row:${row};" onclick="openTileModal(${idx})">
+            ${inner}
+            <div class="tile-tokens" id="tile-tokens-${idx}"></div>
+          </div>
+        `;
+      } else {
+        const hasGroup = Boolean(tile.group);
+        const barColor = hasGroup ? GROUP_COLORS[tile.group] : 'transparent';
+        const priceLabel = tile.price ? `৳${tile.price}` : (tile.amount ? `PAY ৳${tile.amount}` : '');
+        const iconHtml = getSpecialIcon(tile);
+
+        html += `
+          <div class="tile ${side}" id="tile-${idx}" style="grid-column:${col}; grid-row:${row};" onclick="openTileModal(${idx})">
+            <div class="color-bar ${hasGroup ? '' : 'no-group'}" id="tile-bar-${idx}" style="background:${barColor};"></div>
+            <div class="tile-body">
+              <div class="tile-name">${esc(tile.name)}</div>
+              ${iconHtml}
+              <div class="tile-price">${priceLabel}</div>
+            </div>
+            <div class="owner-strip hidden" id="tile-owner-${idx}"></div>
+            <div class="tile-tokens" id="tile-tokens-${idx}"></div>
+          </div>
+        `;
+      }
     });
 
     html += `
       <div class="board-center">
-        <div>
-          <div class="center-title">DHAKA TYCOON</div>
-          <div class="center-sub">Room: ${esc(room.code)} • Tap any tile to inspect/build</div>
+        <div class="deck-card deck-samajik">
+          <span style="font-size:16px;">🎁</span>
+          <span>SAMAJIK</span>
         </div>
-        <div class="dice-box">
-          <div class="die" id="die0">1</div>
-          <div class="die" id="die1">1</div>
+
+        <div class="monopoly-logo">
+          <div class="monopoly-logo-main">DHAKA TYCOON</div>
+          <div class="monopoly-logo-sub">Bangladesh Edition</div>
         </div>
-        <div class="log-feed" id="centerLogFeed"></div>
+
+        <div class="dice-tray">
+          <div class="die" id="die0"></div>
+          <div class="die" id="die1"></div>
+        </div>
+
+        <div class="deck-card deck-vaggo">
+          <span style="font-size:18px;font-family:Georgia,serif;">?</span>
+          <span>VAGGO</span>
+        </div>
+
+        <div class="center-room-tag">ROOM ${esc(room.code)} • Click any tile to build/manage</div>
       </div>
     `;
+
     boardEl.innerHTML = html;
     boardInitialized = true;
   }
@@ -511,40 +1090,52 @@
   function renderGame(room) {
     if (!boardInitialized) initBoardDOM(room);
 
-    // Incremental tile updates
+    // Update each tile cleanly in place
     room.board.forEach((tile, idx) => {
       const tileEl = document.getElementById(`tile-${idx}`);
       const barEl = document.getElementById(`tile-bar-${idx}`);
       const tokEl = document.getElementById(`tile-tokens-${idx}`);
-      const dotEl = document.getElementById(`tile-dot-${idx}`);
+      const ownerStrip = document.getElementById(`tile-owner-${idx}`);
 
       const owner = room.players.find(p => p.seat === tile.ownerSeat);
       tileEl.classList.toggle('mortgaged', Boolean(tile.mortgaged));
-      tileEl.style.borderColor = owner ? owner.color : '#1d302a';
 
-      barEl.style.background = tile.group ? GROUP_COLORS[tile.group] : 'transparent';
-      barEl.textContent = tile.houses === 5 ? '🏨' : '🏠'.repeat(tile.houses || 0);
-
-      const tokensHere = room.players.filter(p => !p.bankrupt && p.pos === idx).map(p => p.token).join('');
-      tokEl.textContent = tokensHere;
-
-      if (owner) {
-        dotEl.classList.remove('hidden');
-        dotEl.style.background = owner.color;
-      } else {
-        dotEl.classList.add('hidden');
+      if (barEl && tile.group) {
+        if (tile.houses === 5) {
+          barEl.innerHTML = '<span class="hotel-pip" title="Luxury Hotel"></span>';
+        } else if (tile.houses > 0) {
+          barEl.innerHTML = '<span class="house-pip"></span>'.repeat(tile.houses);
+        } else {
+          barEl.innerHTML = '';
+        }
       }
+
+      if (ownerStrip) {
+        if (owner) {
+          ownerStrip.classList.remove('hidden');
+          ownerStrip.style.background = owner.color;
+        } else {
+          ownerStrip.classList.add('hidden');
+        }
+      }
+
+      const here = room.players.filter(p => !p.bankrupt && p.pos === idx);
+      tokEl.innerHTML = here.map(p =>
+        `<span class="tok-chip ${p.inJail && idx === 10 ? 'jailed' : ''}" style="border-color:${p.color};" title="${esc(p.name)}">${esc(p.token)}</span>`
+      ).join('');
     });
 
-    document.getElementById('die0').textContent = room.dice[0];
-    document.getElementById('die1').textContent = room.dice[1];
+    // Update classic pip dice
+    renderDiePips('die0', room.dice[0]);
+    renderDiePips('die1', room.dice[1]);
 
-    const logEl = document.getElementById('centerLogFeed');
+    // Update side game feed
+    const logEl = document.getElementById('sideLogFeed');
     const wasAtTop = logEl.scrollTop < 12;
     logEl.innerHTML = room.logs.map(l => `<div>${esc(l.msg)}</div>`).join('');
     if (wasAtTop) logEl.scrollTop = 0;
 
-    // Action Dock (always visible below board on mobile)
+    // Action Dock
     const activePlayer = room.players[room.turnIndex];
     const me = room.players.find(p => p.seat === mySeat);
     const isMyTurn = activePlayer && activePlayer.seat === mySeat && room.phase !== 'GAME_OVER';
@@ -573,9 +1164,9 @@
 
       specEl.innerHTML = `
         <div style="font-weight:800;color:var(--gold);">🔨 AUCTION: ${esc(aTile.name)}</div>
-        <div style="margin:4px 0;">Highest Bid: <strong>৳${room.auction.highestBid}</strong> ${highP ? `(${esc(highP.token)} ${esc(highP.name)})` : '(None yet)'}</div>
+        <div style="margin:3px 0;">Highest Bid: <strong>৳${room.auction.highestBid}</strong> ${highP ? `(${esc(highP.token)} ${esc(highP.name)})` : '(None yet)'}</div>
         ${me && !me.bankrupt && !iPassed ? `
-          <div style="display:flex;gap:6px;justify-content:center;margin-top:8px;">
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:6px;">
             <button class="btn btn-gold btn-sm" ${!canBid10 ? 'disabled' : ''} onclick="socket.emit('placeBid',{amount:${minNext}})">Bid ৳${minNext}</button>
             <button class="btn btn-gold btn-sm" ${!canBid50 ? 'disabled' : ''} onclick="socket.emit('placeBid',{amount:${room.auction.highestBid + 50}})">+৳50</button>
             <button class="btn btn-danger btn-sm" ${room.auction.highestBidderSeat === mySeat ? 'disabled' : ''} onclick="socket.emit('passAuction')">Pass</button>
@@ -587,9 +1178,9 @@
       const isDebtor = debtor && debtor.seat === mySeat;
       specEl.innerHTML = `
         <div style="font-weight:800;color:var(--danger);">⚠️ DEBT DUE: ৳${room.debt.amount}</div>
-        <div style="margin-top:4px;">${esc(debtor.name)} has ৳${debtor.cash}. Tap owned tiles to sell buildings or mortgage!</div>
+        <div style="margin-top:3px;">${esc(debtor.name)} has ৳${debtor.cash}. Click owned tiles to sell/mortgage!</div>
         ${isDebtor ? `
-          <div style="display:flex;gap:6px;justify-content:center;margin-top:8px;">
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:6px;">
             <button class="btn btn-primary btn-sm" ${debtor.cash < room.debt.amount ? 'disabled' : ''} onclick="socket.emit('payDebt')">Pay ৳${room.debt.amount}</button>
             <button class="btn btn-danger btn-sm" onclick="socket.emit('declareBankruptcy')">Declare Bankruptcy</button>
           </div>
@@ -602,8 +1193,8 @@
       const reqNames = room.trade.requestTiles.map(id => esc(room.board[id].name)).join(', ') || 'No tiles';
       specEl.innerHTML = `
         <div style="font-weight:800;color:var(--accent);">🤝 Trade: ${esc(fromP.name)} ⇄ ${esc(toP.name)}</div>
-        <div style="font-size:11.5px;margin:4px 0;">Gives: ৳${room.trade.offerCash} + [${offerNames}]</div>
-        <div style="font-size:11.5px;margin-bottom:8px;">Wants: ৳${room.trade.requestCash} + [${reqNames}]</div>
+        <div style="font-size:11px;margin:3px 0;">Gives: ৳${room.trade.offerCash} + [${offerNames}]</div>
+        <div style="font-size:11px;margin-bottom:6px;">Wants: ৳${room.trade.requestCash} + [${reqNames}]</div>
         ${room.trade.toSeat === mySeat ? `
           <div style="display:flex;gap:6px;justify-content:center;">
             <button class="btn btn-primary btn-sm" onclick="socket.emit('respondTrade',{accept:true})">Accept</button>
@@ -623,8 +1214,8 @@
 
     if (room.phase === 'GAME_OVER') {
       actionButtons = room.winner
-        ? `<div style="width:100%;text-align:center;font-size:16px;font-weight:800;color:var(--gold);">🏆 ${esc(room.winner.token)} ${esc(room.winner.name)} Wins!</div>`
-        : `<div style="width:100%;text-align:center;font-size:16px;font-weight:800;color:var(--gold);">Game Over</div>`;
+        ? `<div style="width:100%;text-align:center;font-size:15px;font-weight:800;color:var(--gold);">🏆 ${esc(room.winner.token)} ${esc(room.winner.name)} Wins!</div>`
+        : `<div style="width:100%;text-align:center;font-size:15px;font-weight:800;color:var(--gold);">Game Over</div>`;
     } else if (isMyTurn) {
       if (room.phase === 'ROLL') {
         if (activePlayer.inJail && activePlayer.cash >= 50) {
@@ -635,16 +1226,16 @@
         const canAfford = activePlayer.cash >= curTile.price;
         actionButtons += `
           <button class="btn btn-primary" ${!canAfford ? 'disabled' : ''} onclick="socket.emit('buyProperty')">Buy ${esc(curTile.name)} (৳${curTile.price})</button>
-          <button class="btn btn-gold" onclick="socket.emit('declineProperty')">Send to Auction</button>
+          <button class="btn btn-gold" onclick="socket.emit('declineProperty')">Auction</button>
         `;
       } else if (room.phase === 'END_TURN') {
         actionButtons += `<button class="btn btn-primary" onclick="socket.emit('endTurn')">End Turn ⏭️</button>`;
       }
     } else {
       if (!activePlayer.connected && !['AUCTION', 'DEBT_RESOLUTION'].includes(room.phase)) {
-        actionButtons += `<button class="btn btn-danger" onclick="socket.emit('skipDisconnectedTurn')">Skip Offline Player (90s grace)</button>`;
+        actionButtons += `<button class="btn btn-danger" onclick="socket.emit('skipDisconnectedTurn')">Skip Offline (90s)</button>`;
       } else {
-        actionButtons += `<div style="width:100%;text-align:center;color:var(--muted);font-size:12.5px;">Waiting for ${esc(activePlayer.token)} ${esc(activePlayer.name)}...</div>`;
+        actionButtons += `<div style="width:100%;text-align:center;color:var(--muted);font-size:12px;">Waiting for ${esc(activePlayer.token)} ${esc(activePlayer.name)}...</div>`;
       }
     }
 
@@ -653,23 +1244,23 @@
     }
     actionsEl.innerHTML = actionButtons;
 
-    // Sidebar player cards
+    // Players list
     const sidebarEl = document.getElementById('sidebar');
     sidebarEl.innerHTML = room.players.map((p, i) => {
       const owned = room.board.filter(t => t.ownerSeat === p.seat);
       return `
-        <div class="p-card ${i === room.turnIndex ? 'active' : ''} ${p.bankrupt ? 'bankrupt' : ''}">
+        <div class="p-card ${i === room.turnIndex ? 'active' : ''} ${p.bankrupt ? 'bankrupt' : ''}" style="${i === room.turnIndex ? `border-color:${p.color};` : ''}">
           <div class="p-top">
-            <span>
-              ${esc(p.token)} ${esc(p.name)}
-              ${p.seat === mySeat ? '(You)' : ''}
-              ${!p.connected && !p.bankrupt ? '<span style="color:var(--danger);font-size:11px;">[Offline]</span>' : ''}
+            <span style="display:flex;align-items:center;gap:5px;">
+              <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.color};"></span>
+              <span>${esc(p.token)} ${esc(p.name)} ${p.seat === mySeat ? '(You)' : ''}</span>
+              ${!p.connected && !p.bankrupt ? '<span style="color:var(--danger);font-size:10.5px;">[Offline]</span>' : ''}
             </span>
             <span class="p-cash">৳${p.cash}</span>
           </div>
           <div class="p-props">
             ${owned.map(t => `
-              <span class="prop-chip" style="background:${GROUP_COLORS[t.group] || '#334155'}" onclick="openTileModal(${t.id})">
+              <span class="prop-chip" style="background:${GROUP_COLORS[t.group] || '#334155'};${t.group === 'yellow' ? 'color:#111;text-shadow:none;' : ''}" onclick="openTileModal(${t.id})">
                 ${esc(t.name)}${t.houses ? ` (${t.houses === 5 ? '🏨' : t.houses + '🏠'})` : ''}${t.mortgaged ? ' [M]' : ''}
               </span>
             `).join('') || '<span style="font-size:11px;color:var(--muted);">No properties yet</span>'}
@@ -691,7 +1282,8 @@
     if (!tile) return;
 
     const headerBg = GROUP_COLORS[tile.group] || '#334155';
-    let body = `<div class="modal-header" style="background:${headerBg}">${esc(tile.name)}</div>`;
+    const headerText = tile.group === 'yellow' ? 'color:#111;text-shadow:none;' : '';
+    let body = `<div class="modal-header" style="background:${headerBg};${headerText}">${esc(tile.name)}</div>`;
 
     if (!tile.price) {
       if (tile.type === 'tax') {
