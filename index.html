@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dhaka Tycoon — Online Multiplayer</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #0b1311;
+      --panel: #13201c;
+      --border: #233831;
+      --text: #eef5f2;
+      --muted: #8fa89f;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* LOBBY */
+    .lobby-wrap { max-width: 480px; margin: 40px auto; padding: 24px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; }
+    .lobby-title { font-size: 28px; font-weight: 800; color: var(--accent); text-align: center; }
+    .lobby-sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    input { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); background: #0b1311; color: var(--text); font-size: 15px; }
+    .tokens { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .token-btn { font-size: 24px; padding: 8px; border-radius: 10px; border: 2px solid var(--border); background: #0b1311; cursor: pointer; }
+    .token-btn.selected { border-color: var(--accent); background: #132e26; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 14px; transition: 0.15s; }
+    .btn-primary { background: var(--accent); color: #052016; }
+    .btn-primary:hover { background: var(--accent-dark); color: #fff; }
+    .btn-secondary { background: #1e312b; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .divider { text-align: center; color: var(--muted); margin: 16px 0 4px; font-size: 12px; }
+    .join-row { display: flex; gap: 8px; }
+    .join-row input { text-transform: uppercase; letter-spacing: 2px; font-weight: 700; text-align: center; }
+    .join-row button { margin-top: 0; width: 130px; }
+
+    /* WAITING ROOM */
+    .player-list { margin: 16px 0; display: flex; flex-direction: column; gap: 8px; }
+    .lobby-player { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0b1311; border-radius: 10px; border: 1px solid var(--border); }
+
+    /* GAME LAYOUT */
+    .game-layout { display: grid; grid-template-columns: minmax(340px, 840px) 320px; gap: 16px; max-width: 1200px; margin: 12px auto; padding: 0 12px; justify-content: center; }
+    @media (max-width: 960px) { .game-layout { grid-template-columns: 1fr; } }
+
+    /* 11x11 BOARD */
+    .board { display: grid; grid-template-columns: repeat(11, 1fr); grid-template-rows: repeat(11, 1fr); aspect-ratio: 1 / 1; background: #0f1b17; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .tile { border: 1px solid #1d302a; display: flex; flex-direction: column; justify-content: space-between; position: relative; cursor: pointer; background: #12211c; overflow: hidden; padding: 2px; }
+    .tile:hover { background: #192e27; }
+    .tile.mortgaged { opacity: 0.5; }
+    .color-bar { height: 18%; width: 100%; display: flex; align-items: center; justify-content: center; font-size: 9px; border-radius: 2px; }
+    .tile-name { font-size: clamp(7px, 0.85vw, 10px); font-weight: 700; text-align: center; line-height: 1.1; padding: 1px; word-break: break-word; }
+    .tile-price { font-size: clamp(7px, 0.8vw, 9px); color: var(--muted); text-align: center; }
+    .tile-tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; font-size: clamp(11px, 1.3vw, 16px); min-height: 16px; }
+    .owner-dot { position: absolute; bottom: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; }
+
+    /* CENTER HUB */
+    .board-center { grid-column: 2 / 11; grid-row: 2 / 11; background: radial-gradient(circle, #142620 0%, #0b1311 100%); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px; text-align: center; }
+    .center-title { font-size: clamp(16px, 2.2vw, 26px); font-weight: 900; color: var(--accent); letter-spacing: 1px; }
+    .turn-banner { background: #182c25; border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .dice-box { display: flex; gap: 12px; margin: 6px 0; }
+    .die { width: 44px; height: 44px; background: #fff; color: #111; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; max-width: 340px; }
+    .actions .btn { margin-top: 0; width: auto; flex: 1; min-width: 110px; padding: 10px 12px; font-size: 13px; }
+    .card-alert { background: #1f2937; border: 1px solid var(--gold); color: #fef3c7; padding: 8px 12px; border-radius: 8px; font-size: 12px; max-width: 92%; }
+    .log-feed { width: 100%; height: 115px; overflow-y: auto; background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: left; font-size: 11px; color: #cde0d8; }
+    .log-feed div { margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 2px; }
+
+    /* SIDEBAR */
+    .sidebar { display: flex; flex-direction: column; gap: 10px; }
+    .p-card { background: var(--panel); border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .p-card.active { border-color: var(--accent); }
+    .p-card.bankrupt { opacity: 0.45; }
+    .p-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
+    .p-cash { color: var(--accent); font-size: 16px; }
+    .p-props { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .prop-chip { font-size: 10px; padding: 2px 6px; border-radius: 4px; color: #fff; font-weight: 600; cursor: pointer; }
+
+    /* MODAL */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; width: 100%; max-width: 340px; }
+    .modal-header { padding: 10px; border-radius: 8px; text-align: center; font-weight: 800; margin-bottom: 12px; color: #fff; }
+    .rent-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--danger); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 100; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- SCREEN 1: JOIN / CREATE -->
+  <div id="entryScreen" class="lobby-wrap">
+    <div class="lobby-title">🇧🇩 DHAKA TYCOON</div>
+    <div class="lobby-sub">Online Multiplayer Board Game</div>
+
+    <label>Your Name</label>
+    <input id="nameInput" type="text" placeholder="e.g. Tariqul" maxlength="16" />
+
+    <label>Choose Token</label>
+    <div class="tokens" id="tokenGrid">
+      <button class="token-btn selected" data-token="🛺">🛺</button>
+      <button class="token-btn" data-token="🐯">🐯</button>
+      <button class="token-btn" data-token="🏏">🏏</button>
+      <button class="token-btn" data-token="☕">☕</button>
+      <button class="token-btn" data-token="🐟">🐟</button>
+      <button class="token-btn" data-token="🚕">🚕</button>
+    </div>
+
+    <button class="btn btn-primary" onclick="createRoom()">Create New Room</button>
+
+    <div class="divider">— OR JOIN FRIEND'S ROOM —</div>
+    <div class="join-row">
+      <input id="codeInput" type="text" placeholder="CODE" maxlength="4" />
+      <button class="btn btn-secondary" onclick="joinRoom()">Join</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: LOBBY WAITING ROOM -->
+  <div id="lobbyScreen" class="lobby-wrap hidden">
+    <div class="lobby-title">Room: <span id="lobbyCode">----</span></div>
+    <div class="lobby-sub">Share the invite link with your friends</div>
+    <button class="btn btn-secondary" onclick="copyInviteLink()">📋 Copy Invite Link</button>
+    <div class="player-list" id="lobbyPlayers"></div>
+    <button id="startBtn" class="btn btn-primary hidden" onclick="socket.emit('startGame')">Start Game</button>
+    <div id="waitingNote" class="lobby-sub" style="margin-top:12px;">Waiting for host to start...</div>
+  </div>
+
+  <!-- SCREEN 3: ACTIVE GAME -->
+  <div id="gameScreen" class="game-layout hidden">
+    <div class="board" id="board"></div>
+    <div class="sidebar" id="sidebar"></div>
+  </div>
+
+  <!-- PROPERTY INSPECTOR MODAL -->
+  <div id="propModal" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+<script>
+  const socket = io();
+  const GROUP_COLORS = {
+    brown: '#78350f', lightblue: '#0284c7', pink: '#db2777', orange: '#ea580c',
+    red: '#dc2626', yellow: '#ca8a04', green: '#16a34a', darkblue: '#1d4ed8'
+  };
+
+  let playerId = sessionStorage.getItem('dt_playerId');
+  if (!playerId) {
+    playerId = 'p_' + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem('dt_playerId', playerId);
+  }
+
+  let selectedToken = '🛺';
+  let currentRoom = null;
+
+  // Auto-fill room code from URL ?room=XXXX
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('room')) {
+    document.getElementById('codeInput').value = urlParams.get('room').toUpperCase();
+  }
+
+  document.querySelectorAll('.token-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.token-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedToken = btn.dataset.token;
+    };
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 3200);
+  }
+
+  socket.on('errorMsg', showToast);
+
+  function createRoom() {
+    const name = document.getElementById('nameInput').value.trim() || 'Player 1';
+    socket.emit('createRoom', { playerId, name, token: selectedToken });
+  }
+
+  function joinRoom() {
+    const name = document.getElementById('nameInput').value.trim() || 'Player';
+    const roomCode = document.getElementById('codeInput').value.trim();
+    if (!roomCode) return showToast('Enter a 4-letter room code.');
+    socket.emit('joinRoom', { roomCode, playerId, name, token: selectedToken });
+  }
+
+  socket.on('joined', ({ roomCode }) => {
+    const url = new URL(window.location);
+    url.searchParams.set('room', roomCode);
+    window.history.replaceState({}, '', url);
+  });
+
+  function copyInviteLink() {
+    navigator.clipboard.writeText(window.location.href);
+    showToast('Invite link copied!');
+  }
+
+  socket.on('roomUpdate', (room) => {
+    currentRoom = room;
+    document.getElementById('entryScreen').classList.add('hidden');
+
+    if (!room.started) {
+      document.getElementById('lobbyScreen').classList.remove('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      renderLobby(room);
+    } else {
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      renderGame(room);
+    }
+  });
+
+  function renderLobby(room) {
+    document.getElementById('lobbyCode').textContent = room.code;
+    const list = document.getElementById('lobbyPlayers');
+    list.innerHTML = room.players.map(p => `
+      <div class="lobby-player">
+        <span><strong style="font-size:20px;">${p.token}</strong> ${p.name} ${p.id === room.hostId ? '👑' : ''}</span>
+        <span style="font-size:12px; color:${p.connected ? '#10b981' : '#ef4444'}">${p.connected ? 'Ready' : 'Reconnecting...'}</span>
+      </div>
+    `).join('');
+
+    const isHost = room.hostId === playerId;
+    document.getElementById('startBtn').classList.toggle('hidden', !isHost);
+    document.getElementById('waitingNote').classList.toggle('hidden', isHost);
+  }
+
+  function getGridCoords(idx) {
+    if (idx === 0) return { col: 11, row: 11 };
+    if (idx < 10) return { col: 11 - idx, row: 11 };
+    if (idx === 10) return { col: 1, row: 11 };
+    if (idx < 20) return { col: 1, row: 11 - (idx - 10) };
+    if (idx === 20) return { col: 1, row: 1 };
+    if (idx < 30) return { col: 1 + (idx - 20), row: 1 };
+    if (idx === 30) return { col: 11, row: 1 };
+    return { col: 11, row: 1 + (idx - 30) };
+  }
+
+  function renderGame(room) {
+    const boardEl = document.getElementById('board');
+    const activePlayer = room.players[room.turnIndex];
+    const isMyTurn = activePlayer && activePlayer.id === playerId && room.phase !== 'GAME_OVER';
+
+    let html = '';
+    room.board.forEach((tile, idx) => {
+      const { col, row } = getGridCoords(idx);
+      const owner = room.players.find(p => p.id === tile.owner);
+      const tokensHere = room.players.filter(p => !p.bankrupt && p.pos === idx).map(p => p.token).join('');
+      const barColor = tile.group ? GROUP_COLORS[tile.group] : 'transparent';
+      const buildings = tile.houses === 5 ? '🏨' : '🏠'.repeat(tile.houses);
+
+      html += `
+        <div class="tile ${tile.mortgaged ? 'mortgaged' : ''}"
+             style="grid-column:${col}; grid-row:${row}; ${owner ? `border-color:${owner.color}` : ''}"
+             onclick="openTileModal(${idx})">
+          <div class="color-bar" style="background:${barColor}">${buildings}</div>
+          <div class="tile-name">${tile.name}</div>
+          <div class="tile-tokens">${tokensHere}</div>
+          <div class="tile-price">${tile.price ? '৳' + tile.price : ''}</div>
+          ${owner ? `<div class="owner-dot" style="background:${owner.color}"></div>` : ''}
+        </div>
+      `;
+    });
+
+    // Center Hub
+    const curTile = room.board[activePlayer.pos];
+    let actionButtons = '';
+
+    if (room.phase === 'GAME_OVER') {
+      actionButtons = `<div style="font-size:18px;font-weight:800;color:var(--gold);">🏆 ${room.winner.token} ${room.winner.name} Wins!</div>`;
+    } else if (isMyTurn) {
+      if (room.phase === 'ROLL') {
+        if (activePlayer.inJail && activePlayer.cash >= 50) {
+          actionButtons += `<button class="btn btn-secondary" onclick="socket.emit('payJailFine')">Pay ৳50 Bail</button>`;
+        }
+        actionButtons += `<button class="btn btn-primary" onclick="socket.emit('rollDice')">🎲 Roll Dice</button>`;
+      } else if (room.phase === 'BUY_DECISION') {
+        actionButtons += `
+          <button class="btn btn-primary" onclick="socket.emit('buyProperty')">Buy ৳${curTile.price}</button>
+          <button class="btn btn-danger" onclick="socket.emit('declineProperty')">Skip</button>
+        `;
+      } else if (room.phase === 'END_TURN') {
+        actionButtons += `<button class="btn btn-primary" onclick="socket.emit('endTurn')">End Turn ⏭️</button>`;
+      }
+    } else {
+      actionButtons = `<div style="color:var(--muted);font-size:13px;">Waiting for ${activePlayer.token} ${activePlayer.name}...</div>`;
+    }
+
+    html += `
+      <div class="board-center">
+        <div>
+          <div class="center-title">DHAKA TYCOON</div>
+          <div style="font-size:11px;color:var(--muted);">Room: ${room.code} • Click any tile to build/manage</div>
+        </div>
+
+        <div class="turn-banner" style="border-color:${activePlayer.color}">
+          ${activePlayer.token} ${activePlayer.name}'s Turn ${activePlayer.inJail ? '(In Jail 🚦)' : ''}
+        </div>
+
+        <div class="dice-box">
+          <div class="die">${room.dice[0]}</div>
+          <div class="die">${room.dice[1]}</div>
+        </div>
+
+        ${room.lastCard ? `<div class="card-alert"><strong>${room.lastCard.deck}:</strong> ${room.lastCard.text}</div>` : ''}
+
+        <div class="actions">${actionButtons}</div>
+
+        <div class="log-feed">
+          ${room.logs.map(l => `<div>${l.msg}</div>`).join('')}
+        </div>
+      </div>
+    `;
+    boardEl.innerHTML = html;
+
+    // Sidebar
+    const sidebarEl = document.getElementById('sidebar');
+    sidebarEl.innerHTML = room.players.map((p, i) => {
+      const owned = room.board.filter(t => t.owner === p.id);
+      return `
+        <div class="p-card ${i === room.turnIndex ? 'active' : ''} ${p.bankrupt ? 'bankrupt' : ''}">
+          <div class="p-top">
+            <span>${p.token} ${p.name} ${p.id === playerId ? '(You)' : ''}</span>
+            <span class="p-cash">৳${p.cash}</span>
+          </div>
+          <div class="p-props">
+            ${owned.map(t => `
+              <span class="prop-chip" style="background:${GROUP_COLORS[t.group] || '#334155'}" onclick="openTileModal(${t.id})">
+                ${t.name}${t.houses ? ` (${t.houses === 5 ? '🏨' : t.houses + '🏠'})` : ''}${t.mortgaged ? ' [M]' : ''}
+              </span>
+            `).join('') || '<span style="font-size:11px;color:var(--muted);">No properties yet</span>'}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openTileModal(tileId) {
+    const tile = currentRoom.board[tileId];
+    if (!tile.price) return;
+    const owner = currentRoom.players.find(p => p.id === tile.owner);
+    const activePlayer = currentRoom.players[currentRoom.turnIndex];
+    const isMyTurnAndOwner = owner && owner.id === playerId && activePlayer.id === playerId;
+    const headerBg = GROUP_COLORS[tile.group] || '#334155';
+
+    let body = `<div class="modal-header" style="background:${headerBg}">${tile.name}</div>`;
+    body += `<div class="rent-row"><span>Owner</span><strong>${owner ? owner.token + ' ' + owner.name : 'Unowned'}</strong></div>`;
+    body += `<div class="rent-row"><span>Purchase Price</span><span>৳${tile.price}</span></div>`;
+
+    if (tile.type === 'property') {
+      body += `
+        <div class="rent-row"><span>Base Rent (2x w/ full set)</span><span>৳${tile.rents[0]}</span></div>
+        <div class="rent-row"><span>1 Apartment 🏠</span><span>৳${tile.rents[1]}</span></div>
+        <div class="rent-row"><span>2 Apartments</span><span>৳${tile.rents[2]}</span></div>
+        <div class="rent-row"><span>3 Apartments</span><span>৳${tile.rents[3]}</span></div>
+        <div class="rent-row"><span>4 Apartments</span><span>৳${tile.rents[4]}</span></div>
+        <div class="rent-row"><span>Luxury Hotel 🏨</span><span>৳${tile.rents[5]}</span></div>
+        <div class="rent-row"><span>Build Cost</span><span>৳${tile.houseCost}</span></div>
+      `;
+    } else if (tile.type === 'transport') {
+      body += `<div class="rent-row"><span>Rent (1 / 2 / 3 / 4 hubs)</span><span>৳25 / ৳50 / ৳100 / ৳200</span></div>`;
+    } else if (tile.type === 'utility') {
+      body += `<div class="rent-row"><span>Rent</span><span>4x or 10x Dice Roll</span></div>`;
+    }
+
+    if (isMyTurnAndOwner) {
+      if (tile.type === 'property' && !tile.mortgaged && tile.houses < 5) {
+        body += `<button class="btn btn-primary" onclick="socket.emit('buildHouse',{tileId:${tile.id}});closeModal()">Build Apartment/Hotel (৳${tile.houseCost})</button>`;
+      }
+      if (tile.houses === 0) {
+        const mLabel = tile.mortgaged ? `Unmortgage (৳${Math.ceil(tile.price * 0.55)})` : `Mortgage (+৳${Math.floor(tile.price / 2)})`;
+        body += `<button class="btn btn-secondary" onclick="socket.emit('toggleMortgage',{tileId:${tile.id}});closeModal()">${mLabel}</button>`;
+      }
+    }
+    body += `<button class="btn btn-danger" onclick="closeModal()">Close</button>`;
+
+    document.getElementById('modalContent').innerHTML = body;
+    document.getElementById('propModal').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('propModal').classList.add('hidden');
+  }
+</script>
+</body>
+</html>
