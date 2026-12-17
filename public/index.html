@@ -359,11 +359,11 @@
       align-items: center;
       justify-content: center;
       transform: translate(-50%, -50%);
-      transition: left 0.19s linear, top 0.19s linear, transform 0.14s ease-out;
+      transition: left 0.23s linear, top 0.23s linear, transform 0.16s ease-out;
       will-change: left, top, transform;
     }
     .board-token.hopping {
-      transform: translate(-50%, -88%) scale(1.24);
+      transform: translate(-50%, -90%) scale(1.26);
       box-shadow: 0 0 0 2px #fff, 0 14px 18px rgba(0, 0, 0, 0.5);
       z-index: 25;
     }
@@ -510,20 +510,20 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       z-index: 16;
       pointer-events: none;
-      background: rgba(14, 32, 35, 0.2);
+      background: rgba(14, 32, 35, 0.24);
     }
     .dice-stage-row {
       display: flex;
-      gap: 24px;
+      gap: 26px;
       align-items: center;
       justify-content: center;
     }
     .big-die {
-      width: clamp(48px, 6vw, 68px);
-      height: clamp(48px, 6vw, 68px);
+      width: clamp(50px, 6.2vw, 72px);
+      height: clamp(50px, 6.2vw, 72px);
       background: linear-gradient(145deg, #ffffff 0%, #e5e7eb 100%);
       border: 2.5px solid #111;
       border-radius: 12px;
@@ -540,17 +540,17 @@
       background: #111;
       border-radius: 50%;
     }
-    .big-die.tumble-a { animation: diceTumbleA 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .big-die.tumble-b { animation: diceTumbleB 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .big-die.tumble-a { animation: diceTumbleA 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .big-die.tumble-b { animation: diceTumbleB 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     @keyframes diceTumbleA {
-      0% { transform: translate(-110px, 75px) rotate(-340deg) scale(0.6); opacity: 0.4; }
-      45% { transform: translate(-18px, -34px) rotate(-130deg) scale(1.18); opacity: 1; }
+      0% { transform: translate(-115px, 80px) rotate(-360deg) scale(0.6); opacity: 0.4; }
+      45% { transform: translate(-18px, -36px) rotate(-135deg) scale(1.2); opacity: 1; }
       75% { transform: translate(8px, 10px) rotate(18deg) scale(0.95); }
       100% { transform: translate(0, 0) rotate(-6deg) scale(1); }
     }
     @keyframes diceTumbleB {
-      0% { transform: translate(110px, -75px) rotate(360deg) scale(0.6); opacity: 0.4; }
-      45% { transform: translate(16px, 32px) rotate(140deg) scale(1.18); opacity: 1; }
+      0% { transform: translate(115px, -80px) rotate(360deg) scale(0.6); opacity: 0.4; }
+      45% { transform: translate(16px, 34px) rotate(145deg) scale(1.2); opacity: 1; }
       75% { transform: translate(-6px, -8px) rotate(-16deg) scale(0.95); }
       100% { transform: translate(0, 0) rotate(7deg) scale(1); }
     }
@@ -558,11 +558,11 @@
       background: #11272a;
       color: #fef08a;
       border: 2px solid #fff;
-      padding: 4px 16px;
+      padding: 5px 18px;
       border-radius: 999px;
-      font-size: clamp(12px, 1.3vw, 16px);
+      font-size: clamp(12.5px, 1.35vw, 16.5px);
       font-weight: 900;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
       letter-spacing: 0.5px;
     }
 
@@ -584,10 +584,10 @@
       border: 3px solid #d5ebe8;
       outline: 2px solid #0b191b;
       border-radius: 12px;
-      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
-      width: min(92%, 340px);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.7);
+      width: min(94%, 360px);
       overflow: hidden;
-      animation: popupIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: popupIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @keyframes popupIn {
       0% { transform: scale(0.86); opacity: 0; }
@@ -645,6 +645,40 @@
     }
     .cp-btn-row .btn { margin-top: 0; flex: 1; }
 
+    /* Outcome / Card reading box inside popup */
+    .outcome-actor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 3px 10px 3px 5px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #e2f5f2;
+    }
+    .outcome-card-box {
+      width: 100%;
+      background: rgba(8, 22, 24, 0.62);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #ffffff;
+    }
+    .outcome-extra-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
     /* Classic White Title Deed inside FOR SALE Popup */
     .deed-card {
       width: 100%;
@@ -677,13 +711,14 @@
       border-bottom: 1px dashed #e5e7eb;
     }
 
-    .outcome-icon-big { font-size: 40px; line-height: 1; }
+    .outcome-icon-big { font-size: 36px; line-height: 1; }
     .outcome-amount-pill {
       font-size: 16px;
       font-weight: 900;
-      padding: 3px 12px;
+      padding: 3px 14px;
       border-radius: 999px;
-      background: rgba(0,0,0,0.35);
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.18);
     }
 
     /* RIGHT SIDEBAR */
@@ -862,11 +897,11 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.3);
     }
     .bank-bar.bank-pulse {
-      animation: bankGlow 0.55s ease-out;
+      animation: bankGlow 0.8s ease-out;
     }
     @keyframes bankGlow {
       0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); filter: brightness(1.25); }
-      100% { box-shadow: 0 0 0 14px rgba(250, 204, 21, 0); filter: brightness(1); }
+      100% { box-shadow: 0 0 0 16px rgba(250, 204, 21, 0); filter: brightness(1); }
     }
 
     /* HISTORY LOG PANEL */
@@ -903,7 +938,7 @@
     }
     .log-feed div { margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 3px; }
 
-    /* CASHFLOW FLYING BANKNOTES & DELTA PILLS */
+    /* CASHFLOW FLYING BANKNOTES & DELTA PILLS (Longer, more readable) */
     .fx-layer {
       position: fixed;
       inset: 0;
@@ -913,20 +948,20 @@
     }
     .flying-bill {
       position: fixed;
-      width: 44px;
-      height: 22px;
+      width: 46px;
+      height: 24px;
       border-radius: 3px;
       background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
       border: 1.5px solid #fef08a;
       color: #fef9c3;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
       transform: translate(-50%, -50%);
-      transition: left 0.62s cubic-bezier(0.25, 0.8, 0.25, 1), top 0.62s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.62s ease, opacity 0.22s ease;
+      transition: left 0.9s cubic-bezier(0.25, 0.8, 0.25, 1), top 0.9s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.9s ease, opacity 0.28s ease;
     }
     .flying-bill.bill-gold {
       background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
@@ -934,21 +969,21 @@
     }
     .cash-delta {
       position: fixed;
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 900;
-      padding: 2px 10px;
+      padding: 3px 12px;
       border-radius: 999px;
       text-shadow: 0 2px 4px rgba(0,0,0,0.8);
       transform: translate(-50%, -50%);
-      animation: floatDelta 1.35s ease-out forwards;
+      animation: floatDelta 2.6s ease-out forwards;
     }
-    .cash-delta.pos { color: #4ade80; background: rgba(6, 78, 59, 0.85); border: 1.5px solid #4ade80; }
-    .cash-delta.neg { color: #f87171; background: rgba(127, 29, 29, 0.85); border: 1.5px solid #f87171; }
+    .cash-delta.pos { color: #4ade80; background: rgba(6, 78, 59, 0.9); border: 1.5px solid #4ade80; }
+    .cash-delta.neg { color: #f87171; background: rgba(127, 29, 29, 0.9); border: 1.5px solid #f87171; }
     @keyframes floatDelta {
       0% { transform: translate(-50%, 0) scale(0.8); opacity: 0; }
-      18% { transform: translate(-50%, -14px) scale(1.12); opacity: 1; }
-      80% { transform: translate(-50%, -34px) scale(1); opacity: 1; }
-      100% { transform: translate(-50%, -48px) scale(0.95); opacity: 0; }
+      12% { transform: translate(-50%, -14px) scale(1.12); opacity: 1; }
+      82% { transform: translate(-50%, -32px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50px) scale(0.95); opacity: 0; }
     }
 
     /* MOBILE & NARROW SCREENS */
@@ -1149,7 +1184,6 @@
   let isAnimatingTurn = false;
   let visualPos = {};
   let outcomePopupData = null;
-  let outcomePopupTimer = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -1229,7 +1263,6 @@
     animSeq++;
     isAnimatingTurn = false;
     outcomePopupData = null;
-    if (outcomePopupTimer) clearTimeout(outcomePopupTimer);
     currentRoom = null;
     prevRoomSnapshot = null;
     mySeat = null;
@@ -1418,7 +1451,7 @@
   }
 
   /* =====================================================================
-     FLYING BANKNOTES CASHFLOW ANIMATION
+     FLYING BANKNOTES CASHFLOW ANIMATION (Slower, readable)
      ===================================================================== */
   function triggerCashflowFX(prevRoom, nextRoom) {
     if (!prevRoom || !nextRoom || !prevRoom.started) return;
@@ -1460,13 +1493,13 @@
             requestAnimationFrame(() => {
               bill.style.left = `${to.x + (Math.random() - 0.5) * 24}px`;
               bill.style.top = `${to.y + (Math.random() - 0.5) * 14}px`;
-              bill.style.transform = `translate(-50%, -50%) rotate(${(Math.random() - 0.5) * 50}deg) scale(0.88)`;
+              bill.style.transform = `translate(-50%, -50%) rotate(${(Math.random() - 0.5) * 50}deg) scale(0.9)`;
             });
           });
 
-          setTimeout(() => { bill.style.opacity = '0'; }, 580);
-          setTimeout(() => { bill.remove(); }, 820);
-        }, i * 75);
+          setTimeout(() => { bill.style.opacity = '0'; }, 900);
+          setTimeout(() => { bill.remove(); }, 1220);
+        }, i * 105);
       }
     };
 
@@ -1480,7 +1513,7 @@
       pill.style.left = `${c.x + 70}px`;
       pill.style.top = `${c.y - 6}px`;
       fxLayer.appendChild(pill);
-      setTimeout(() => pill.remove(), 1450);
+      setTimeout(() => pill.remove(), 2700);
     };
 
     deltas.forEach(d => spawnDeltaPill(d.seat, d.diff));
@@ -1529,6 +1562,7 @@
     if (!room.started) {
       animSeq++;
       isAnimatingTurn = false;
+      outcomePopupData = null;
       boardInitialized = false;
       prevRoomSnapshot = structuredClone(room);
       document.body.classList.remove('in-game');
@@ -1572,7 +1606,6 @@
       const mySeq = ++animSeq;
       isAnimatingTurn = true;
       outcomePopupData = null;
-      if (outcomePopupTimer) clearTimeout(outcomePopupTimer);
 
       renderStaticBoardAndSidebar(prev, { hideCenterPopup: true });
 
@@ -1585,30 +1618,43 @@
         const oldP = prev.players.find(x => x.seat === movedPlayer.seat);
         const startPos = visualPos[movedPlayer.seat] ?? oldP.pos;
         const endPos = movedPlayer.pos;
+        const diceSum = room.dice[0] + room.dice[1];
         const sentToJailNow = movedPlayer.inJail && !oldP.inJail && endPos === 10;
+        const drewCardNow = freshLogs.some(l => l.msg.includes('🎴'));
+        const movedBack = freshLogs.some(l => /Move back/i.test(l.msg));
+        const hitWrongWay = freshLogs.some(l => /Wrong-Way Driving/i.test(l.msg));
 
-        await animateTokenMove(room, movedPlayer.seat, startPos, endPos, sentToJailNow, mySeq);
+        await animateTokenMove(room, movedPlayer.seat, startPos, endPos, {
+          diceSum,
+          sentToJailNow,
+          drewCardNow,
+          movedBack,
+          hitWrongWay
+        }, mySeq);
+        if (mySeq !== animSeq) return;
+        await sleep(340);
         if (mySeq !== animSeq) return;
       }
 
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
       isAnimatingTurn = false;
+
+      // Build mandatory Continue outcome popup (for Vaggo, Samajik, Rent, Tax, Jail, GO, etc.)
+      outcomePopupData = buildLandingOutcomePopup(prev, room, freshLogs);
+
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
       positionAllTokens(room);
       triggerCashflowFX(prev, room);
-
-      const outcome = buildLandingOutcomePopup(prev, room, freshLogs);
-      if (outcome) {
-        showOutcomeFlashPopup(outcome, room);
-      } else {
-        renderCenterPopup(room);
-      }
+      renderCenterPopup(room);
     } else {
       animSeq++;
       isAnimatingTurn = false;
       document.getElementById('diceStage')?.classList.add('hidden');
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
-      if (['ROLL', 'BUY_DECISION', 'AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(room.phase)) {
+
+      // Keep any unread outcome popup open until the player presses Continue,
+      // unless an Auction or Game Over starts
+      if (['AUCTION', 'GAME_OVER'].includes(room.phase)) {
         outcomePopupData = null;
       }
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
@@ -1636,11 +1682,11 @@
     d0.classList.add('tumble-a');
     d1.classList.add('tumble-b');
 
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       if (seq !== animSeq) return;
       d0.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
       d1.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
-      await sleep(85);
+      await sleep(95);
     }
     if (seq !== animSeq) return;
 
@@ -1652,32 +1698,16 @@
       : `ROLLED ${finalDice[0]} + ${finalDice[1]} = ${sum}`;
     banner.classList.remove('hidden');
 
-    await sleep(620);
+    // Hold dice result long enough for everyone to read clearly
+    await sleep(1400);
     if (seq !== animSeq) return;
     stage.classList.add('hidden');
   }
 
-  async function animateTokenMove(room, seat, startPos, endPos, directJump, seq) {
-    if (startPos === endPos) return;
-
-    let steps = [];
-    if (directJump) {
-      steps = [endPos];
-    } else {
-      const fwd = (endPos - startPos + 40) % 40;
-      const bwd = (startPos - endPos + 40) % 40;
-      if (bwd > 0 && bwd <= 5) {
-        for (let i = 1; i <= bwd; i++) steps.push((startPos - i + 40) % 40);
-      } else {
-        for (let i = 1; i <= fwd; i++) steps.push((startPos + i) % 40);
-      }
-    }
-
-    const stepDelay = steps.length > 14 ? 85 : 210;
+  async function hopSteps(room, seat, steps, stepDelay, seq) {
     const tokEl = document.getElementById(`board-tok-${seat}`);
-
     for (const nextTileIdx of steps) {
-      if (seq !== animSeq) return;
+      if (seq !== animSeq) return false;
       visualPos[seat] = nextTileIdx;
       if (tokEl) tokEl.classList.add('hopping');
       positionAllTokens(room);
@@ -1686,6 +1716,65 @@
       if (tokEl) tokEl.classList.remove('hopping');
       await sleep(Math.floor(stepDelay * 0.35));
     }
+    return true;
+  }
+
+  function buildForwardSteps(from, to) {
+    const dist = (to - from + 40) % 40;
+    const arr = [];
+    for (let i = 1; i <= dist; i++) arr.push((from + i) % 40);
+    return arr;
+  }
+
+  async function animateTokenMove(room, seat, startPos, endPos, meta, seq) {
+    if (startPos === endPos) return;
+    const { diceSum, sentToJailNow, drewCardNow, movedBack, hitWrongWay } = meta;
+
+    // 1. If a Vaggo/Samajik card moved the player after landing, hop to the card tile first!
+    if (drewCardNow && diceSum > 0) {
+      const cardTile = (startPos + diceSum) % 40;
+      if (cardTile !== startPos && cardTile !== endPos) {
+        const leg1 = buildForwardSteps(startPos, cardTile);
+        const ok = await hopSteps(room, seat, leg1, 260, seq);
+        if (!ok) return;
+        await sleep(360);
+        if (seq !== animSeq) return;
+
+        if (sentToJailNow) {
+          await hopSteps(room, seat, [endPos], 280, seq);
+        } else if (movedBack) {
+          const backSteps = [];
+          const dist = (cardTile - endPos + 40) % 40;
+          for (let i = 1; i <= dist; i++) backSteps.push((cardTile - i + 40) % 40);
+          await hopSteps(room, seat, backSteps, 260, seq);
+        } else {
+          const leg2 = buildForwardSteps(cardTile, endPos);
+          await hopSteps(room, seat, leg2, leg2.length > 12 ? 115 : 220, seq);
+        }
+        return;
+      }
+    }
+
+    // 2. If landed on Wrong-Way Driving (30), hop to 30 first, then jump to Jail (10)
+    if (sentToJailNow && hitWrongWay && startPos !== 30) {
+      const toCop = buildForwardSteps(startPos, 30);
+      const ok = await hopSteps(room, seat, toCop, 260, seq);
+      if (!ok) return;
+      await sleep(380);
+      if (seq !== animSeq) return;
+      await hopSteps(room, seat, [10], 280, seq);
+      return;
+    }
+
+    // 3. Direct jump to Jail (e.g., 3 doubles in a row)
+    if (sentToJailNow) {
+      await hopSteps(room, seat, [endPos], 280, seq);
+      return;
+    }
+
+    // 4. Standard forward roll movement
+    const steps = buildForwardSteps(startPos, endPos);
+    await hopSteps(room, seat, steps, steps.length > 14 ? 115 : 260, seq);
   }
 
   function highlightTile(tileIdx) {
@@ -1695,88 +1784,131 @@
   }
 
   function buildLandingOutcomePopup(prev, room, freshLogs) {
-    if (['BUY_DECISION', 'AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(room.phase)) {
+    if (['AUCTION', 'GAME_OVER'].includes(room.phase)) {
       return null;
     }
 
-    const activeP = room.players[room.turnIndex];
-    if (!activeP) return null;
-    const tile = room.board[activeP.pos];
-    const joined = freshLogs.map(l => l.msg).join(' ');
+    const actorPrev = prev?.players?.[prev.turnIndex];
+    const actorNow = actorPrev
+      ? (room.players.find(p => p.seat === actorPrev.seat) || actorPrev)
+      : room.players[room.turnIndex];
+    if (!actorNow) return null;
 
-    if (room.lastCard) {
+    const actorInfo = { name: actorNow.name, token: actorNow.token, color: actorNow.color };
+    const cashDiff = actorPrev ? (actorNow.cash - actorPrev.cash) : 0;
+    const cashPill = cashDiff !== 0 ? `${cashDiff > 0 ? '+' : '-'}৳${Math.abs(cashDiff)}` : '';
+    const cashColor = cashDiff >= 0 ? '#4ade80' : '#f87171';
+
+    const tile = room.board[actorNow.pos];
+    const joined = freshLogs.map(l => l.msg).join(' ');
+    const drewCardNow = freshLogs.some(l => l.msg.includes('🎴'));
+
+    // 1. VAGGO / SAMAJIK CARD — ALWAYS show on everyone's screen (even if it leads to BUY or DEBT!)
+    if (drewCardNow && room.lastCard) {
+      const cardLogIdx = freshLogs.findIndex(l => l.msg.includes('🎴'));
+      const extraDetails = freshLogs
+        .slice(cardLogIdx + 1)
+        .map(l => l.msg)
+        .filter(m => !m.includes('Doubles bonus'));
+
       return {
-        title: room.lastCard.deck.toUpperCase(),
+        title: `${room.lastCard.deck.toUpperCase()} CARD`,
+        actor: actorInfo,
         icon: room.lastCard.deck === 'Vaggo' ? '❓' : '🎁',
         message: room.lastCard.text,
+        details: extraDetails,
+        amountText: cashPill,
+        amountColor: cashColor,
         accent: room.lastCard.deck === 'Vaggo' ? '#f97316' : '#3b82f6'
       };
     }
-    if (activeP.inJail && /Sent to|stays in Airport Rd Jam/i.test(joined)) {
+
+    // For non-card moves that land on an unowned property, FOR SALE popup takes over immediately
+    if (room.phase === 'BUY_DECISION') {
+      return null;
+    }
+
+    // 2. JAIL EVENTS
+    if (/Sent to Jail|Airport Rd Jam|escaped Jail/i.test(joined)) {
+      const jailLine = freshLogs.find(l => /Sent to|Airport Rd Jam|escaped Jail/i.test(l.msg))?.msg || `${actorNow.name} is in Airport Rd Jam.`;
+      const escaped = /escaped Jail/i.test(jailLine);
       return {
-        title: 'AIRPORT RD TRAFFIC JAM',
-        icon: '🚓',
-        message: freshLogs[freshLogs.length - 1]?.msg || `${activeP.name} is stuck in Jail!`,
-        accent: '#ef4444'
+        title: escaped ? 'ESCAPED TRAFFIC JAM!' : 'AIRPORT RD TRAFFIC JAM',
+        actor: actorInfo,
+        icon: escaped ? '🔓' : '🚓',
+        message: jailLine,
+        details: [],
+        amountText: cashPill,
+        amountColor: cashColor,
+        accent: escaped ? '#10b981' : '#ef4444'
       };
     }
-    if (tile.type === 'tax') {
-      return {
-        title: tile.name.toUpperCase(),
-        icon: '🏛️',
-        message: `${activeP.name} paid ৳${tile.amount} to the Bank.`,
-        amountText: `-৳${tile.amount}`,
-        amountColor: '#f87171',
-        accent: '#ef4444'
-      };
-    }
-    if (tile.type === 'parking') {
-      return {
-        title: 'HATIRJHEEL CHILL SPOT',
-        icon: '🌳',
-        message: `${activeP.name} is chilling at Free Parking. Zero rent!`,
-        accent: '#10b981'
-      };
-    }
-    if (tile.type === 'go') {
-      return {
-        title: 'PADMA BRIDGE GO',
-        icon: '💰',
-        message: `${activeP.name} landed on GO and collected ৳200!`,
-        amountText: '+৳200',
-        amountColor: '#4ade80',
-        accent: '#10b981'
-      };
-    }
+
+    // 3. RENT PAID / OWED
     const rentLog = freshLogs.find(l => l.msg.includes('rent'));
     if (rentLog) {
       const m = rentLog.msg.match(/৳(\d+)/);
       return {
         title: `RENT — ${tile.name.toUpperCase()}`,
+        actor: actorInfo,
         icon: '🏠',
         message: rentLog.msg,
-        amountText: m ? `-৳${m[1]}` : '',
+        details: freshLogs.filter(l => l.msg.includes('passed Padma Bridge GO')).map(l => l.msg),
+        amountText: m ? `-৳${m[1]}` : cashPill,
         amountColor: '#f87171',
         accent: '#f59e0b'
       };
     }
+
+    // 4. TAX SQUARES
+    if (tile.type === 'tax') {
+      return {
+        title: tile.name.toUpperCase(),
+        actor: actorInfo,
+        icon: '🏛️',
+        message: `${actorNow.name} owes ৳${tile.amount} for ${tile.name}.`,
+        details: freshLogs.filter(l => l.msg.includes('passed Padma Bridge GO')).map(l => l.msg),
+        amountText: `-৳${tile.amount}`,
+        amountColor: '#f87171',
+        accent: '#ef4444'
+      };
+    }
+
+    // 5. HATIRJHEEL CHILL (FREE PARKING)
+    if (tile.type === 'parking') {
+      return {
+        title: 'HATIRJHEEL CHILL SPOT',
+        actor: actorInfo,
+        icon: '🌳',
+        message: `${actorNow.name} is relaxing at Hatirjheel Chill Spot. Zero rent!`,
+        details: [],
+        amountText: cashPill,
+        amountColor: cashColor,
+        accent: '#10b981'
+      };
+    }
+
+    // 6. PADMA BRIDGE GO
+    if (tile.type === 'go') {
+      return {
+        title: 'PADMA BRIDGE GO',
+        actor: actorInfo,
+        icon: '💰',
+        message: `${actorNow.name} landed on Padma Bridge GO and collected ৳200!`,
+        details: [],
+        amountText: '+৳200',
+        amountColor: '#4ade80',
+        accent: '#10b981'
+      };
+    }
+
     return null;
   }
 
-  function showOutcomeFlashPopup(outcome, room) {
-    outcomePopupData = outcome;
-    renderCenterPopup(room);
-    if (outcomePopupTimer) clearTimeout(outcomePopupTimer);
-    outcomePopupTimer = setTimeout(() => {
-      dismissOutcomePopup();
-    }, 3000);
-  }
-
   function dismissOutcomePopup() {
-    if (outcomePopupTimer) clearTimeout(outcomePopupTimer);
-    outcomePopupTimer = null;
     outcomePopupData = null;
     if (currentRoom && !isAnimatingTurn) {
+      renderStaticBoardAndSidebar(currentRoom, { hideCenterPopup: false });
       renderCenterPopup(currentRoom);
     }
   }
@@ -1914,13 +2046,11 @@
           <span>VAGGO</span>
         </div>
 
-        <!-- Always-visible resting pip dice on board -->
         <div class="resting-dice-tray" id="restingDiceTray" title="Last Dice Roll">
           <div class="small-pip-die" id="restDie0"></div>
           <div class="small-pip-die" id="restDie1"></div>
         </div>
 
-        <!-- Animated Rolling Dice Stage -->
         <div class="dice-stage hidden" id="diceStage">
           <div class="dice-stage-row">
             <div class="big-die" id="animDie0"></div>
@@ -1929,11 +2059,9 @@
           <div class="dice-result-banner hidden" id="diceResultBanner"></div>
         </div>
 
-        <!-- Center Board Interactive / Outcome Popup -->
         <div class="center-popup-layer" id="centerPopupLayer"></div>
       </div>
 
-      <!-- Dedicated Token Overlay Layer for Smooth Hopping -->
       <div class="token-layer" id="tokenLayer"></div>
     `;
 
@@ -2055,8 +2183,11 @@
     if (activePlayer) {
       turnLabel.innerHTML = `${renderTokenIcon(activePlayer.token, 15)} ${esc(activePlayer.name)}'s Turn ${activePlayer.inJail ? '(Jail)' : ''}`;
     }
-    document.getElementById('quickRollBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'ROLL' && !isAnimatingTurn));
-    document.getElementById('quickEndBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'END_TURN' && !isAnimatingTurn));
+
+    // Hide quick Roll/End buttons while an outcome popup is waiting for Continue
+    const popupBlocking = Boolean(outcomePopupData);
+    document.getElementById('quickRollBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'ROLL' && !isAnimatingTurn && !popupBlocking));
+    document.getElementById('quickEndBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'END_TURN' && !isAnimatingTurn && !popupBlocking));
 
     const showSkip = Boolean(
       activePlayer && activePlayer.seat !== mySeat && !activePlayer.connected &&
@@ -2127,6 +2258,7 @@
     const me = room.players.find(p => p.seat === mySeat);
     const isMyTurn = Boolean(activePlayer && activePlayer.seat === mySeat && room.phase !== 'GAME_OVER');
 
+    // 1. GAME OVER
     if (room.phase === 'GAME_OVER') {
       layer.innerHTML = `
         <div class="center-popup">
@@ -2142,6 +2274,7 @@
       return;
     }
 
+    // 2. PENDING TRADE OFFER
     if (room.trade) {
       const fromP = room.players.find(p => p.seat === room.trade.fromSeat);
       const toP = room.players.find(p => p.seat === room.trade.toSeat);
@@ -2168,26 +2301,7 @@
       return;
     }
 
-    if (room.phase === 'DEBT_RESOLUTION' && room.debt) {
-      const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
-      const isDebtor = debtor && debtor.seat === mySeat;
-      layer.innerHTML = `
-        <div class="center-popup" style="border-color:#fca5a5;">
-          <div class="cp-head" style="background:#450a0a;"><div class="cp-title" style="color:#fca5a5;">⚠️ DEBT DUE</div><div class="cp-price">৳${room.debt.amount}</div></div>
-          <div class="cp-body">
-            <div style="font-size:12.5px;"><strong>${esc(debtor.name)}</strong> has ৳${debtor.cash}. Click your properties around the board to sell buildings or mortgage!</div>
-            ${isDebtor ? `
-              <div class="cp-btn-row">
-                <button class="btn btn-primary" ${debtor.cash < room.debt.amount ? 'disabled' : ''} onclick="socket.emit('payDebt')">PAY ৳${room.debt.amount}</button>
-                <button class="btn btn-danger" onclick="socket.emit('declareBankruptcy')">BANKRUPT</button>
-              </div>
-            ` : `<div style="font-size:11.5px;color:var(--muted);">Waiting for ${esc(debtor.name)} to raise funds...</div>`}
-          </div>
-        </div>
-      `;
-      return;
-    }
-
+    // 3. AUCTION (Timed — always visible so players can bid)
     if (room.phase === 'AUCTION' && room.auction) {
       const aTile = room.board[room.auction.tileId];
       const highP = room.players.find(p => p.seat === room.auction.highestBidderSeat);
@@ -2217,6 +2331,62 @@
       return;
     }
 
+    // 4. MANDATORY "CONTINUE" OUTCOME / CARD POPUP (Stays on EVERY player's screen until they press Continue!)
+    if (outcomePopupData) {
+      const d = outcomePopupData;
+      const actorBadge = d.actor ? `
+        <div class="outcome-actor-pill">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid ${d.actor.color};">
+            ${renderTokenIcon(d.actor.token, 13)}
+          </span>
+          <span>${esc(d.actor.name)}</span>
+        </div>
+      ` : '';
+
+      const extraHtml = (d.details && d.details.length > 0)
+        ? `<div class="outcome-extra-list">${d.details.map(line => `<div>${formatLogHtml(line)}</div>`).join('')}</div>`
+        : '';
+
+      layer.innerHTML = `
+        <div class="center-popup" style="border-color:${d.accent || '#d5ebe8'};">
+          <div class="cp-head">
+            <div class="cp-title" style="color:${d.accent || '#fff'};">${esc(d.title)}</div>
+          </div>
+          <div class="cp-body">
+            ${actorBadge}
+            <div class="outcome-icon-big">${d.icon}</div>
+            <div class="outcome-card-box">${formatLogHtml(d.message)}</div>
+            ${extraHtml}
+            ${d.amountText ? `<div class="outcome-amount-pill" style="color:${d.amountColor};">${esc(d.amountText)}</div>` : ''}
+            <button class="btn btn-primary" style="margin-top:2px;padding:11px;" onclick="dismissOutcomePopup()">CONTINUE</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    // 5. DEBT RESOLUTION
+    if (room.phase === 'DEBT_RESOLUTION' && room.debt) {
+      const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
+      const isDebtor = debtor && debtor.seat === mySeat;
+      layer.innerHTML = `
+        <div class="center-popup" style="border-color:#fca5a5;">
+          <div class="cp-head" style="background:#450a0a;"><div class="cp-title" style="color:#fca5a5;">⚠️ DEBT DUE</div><div class="cp-price">৳${room.debt.amount}</div></div>
+          <div class="cp-body">
+            <div style="font-size:12.5px;"><strong>${esc(debtor.name)}</strong> has ৳${debtor.cash}. Click your properties around the board to sell buildings or mortgage!</div>
+            ${isDebtor ? `
+              <div class="cp-btn-row">
+                <button class="btn btn-primary" ${debtor.cash < room.debt.amount ? 'disabled' : ''} onclick="socket.emit('payDebt')">PAY ৳${room.debt.amount}</button>
+                <button class="btn btn-danger" onclick="socket.emit('declareBankruptcy')">BANKRUPT</button>
+              </div>
+            ` : `<div style="font-size:11.5px;color:var(--muted);">Waiting for ${esc(debtor.name)} to raise funds...</div>`}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    // 6. FOR SALE TITLE DEED
     if (room.phase === 'BUY_DECISION') {
       const tile = room.board[activePlayer.pos];
       const headerBg = GROUP_COLORS[tile.group] || '#334155';
@@ -2271,28 +2441,7 @@
       return;
     }
 
-    if (outcomePopupData) {
-      let footerBtn = `<button class="btn btn-secondary btn-sm" onclick="dismissOutcomePopup()">Continue</button>`;
-      if (isMyTurn && room.phase === 'END_TURN') {
-        footerBtn = `<div class="cp-btn-row"><button class="btn btn-primary" onclick="dismissOutcomePopup();socket.emit('endTurn')">END TURN</button><button class="btn btn-secondary" onclick="dismissOutcomePopup()">Manage Board</button></div>`;
-      } else if (isMyTurn && room.phase === 'ROLL') {
-        footerBtn = `<button class="btn btn-primary" onclick="dismissOutcomePopup();socket.emit('rollDice')">🎲 ROLL AGAIN</button>`;
-      }
-
-      layer.innerHTML = `
-        <div class="center-popup" style="border-color:${outcomePopupData.accent || '#d5ebe8'};">
-          <div class="cp-head"><div class="cp-title" style="color:${outcomePopupData.accent || '#fff'};">${esc(outcomePopupData.title)}</div></div>
-          <div class="cp-body">
-            <div class="outcome-icon-big">${outcomePopupData.icon}</div>
-            <div style="font-size:13px;font-weight:700;line-height:1.35;">${formatLogHtml(outcomePopupData.message)}</div>
-            ${outcomePopupData.amountText ? `<div class="outcome-amount-pill" style="color:${outcomePopupData.amountColor};">${esc(outcomePopupData.amountText)}</div>` : ''}
-            ${footerBtn}
-          </div>
-        </div>
-      `;
-      return;
-    }
-
+    // 7. MY TURN: ROLL DICE or END TURN
     if (isMyTurn && (room.phase === 'ROLL' || room.phase === 'END_TURN')) {
       const actionHtml = room.phase === 'ROLL'
         ? `
