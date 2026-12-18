@@ -21,7 +21,6 @@
       --danger: #ef4444;
       --gold: #f59e0b;
 
-      /* Classic Monopoly board palette */
       --board-mint: #cde6d0;
       --tile-bg: #e7f3e8;
       --tile-hover: #f5fbf5;
@@ -77,7 +76,7 @@
       font-size: 11px;
     }
 
-    /* LOBBY & ENTRY */
+    /* LOBBY & ENTRY (16px inputs prevent iOS Safari auto-zoom) */
     .lobby-wrap {
       width: min(460px, 94vw);
       margin: 26px auto;
@@ -90,7 +89,15 @@
     .lobby-title { font-size: 26px; font-weight: 900; color: #5eead4; text-align: center; letter-spacing: 0.6px; }
     .lobby-sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 14px; }
     label { display: block; font-size: 11.5px; color: var(--muted); margin: 11px 0 5px; text-transform: uppercase; letter-spacing: 0.5px; }
-    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-dark); color: var(--text); font-size: 14px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-dark);
+      color: var(--text);
+      font-size: 16px;
+    }
     .tokens { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
     .token-btn {
       padding: 8px 4px;
@@ -197,7 +204,6 @@
       z-index: 6;
     }
 
-    /* 4-SIDE INWARD-FACING ORIENTATIONS */
     .tile.side-bottom .tile-inner { flex-direction: column; }
     .tile.side-top .tile-inner { flex-direction: column-reverse; }
     .tile.side-left .tile-inner { flex-direction: row-reverse; }
@@ -280,7 +286,6 @@
     .side-left .owner-strip { left: 0; top: 0; bottom: 0; width: 3.5px; }
     .side-right .owner-strip { right: 0; top: 0; bottom: 0; width: 3.5px; }
 
-    /* Small owner icon placed whole right outside the property square's inner border */
     .owner-badge {
       position: absolute;
       z-index: 9;
@@ -340,7 +345,7 @@
       color: var(--ink);
     }
 
-    /* FLOATING TOKEN OVERLAY (Smooth square-by-square hopping) */
+    /* FLOATING TOKEN OVERLAY */
     .token-layer {
       position: absolute;
       inset: 0;
@@ -349,8 +354,8 @@
     }
     .board-token {
       position: absolute;
-      width: clamp(28px, 3.2vw, 38px);
-      height: clamp(28px, 3.2vw, 38px);
+      width: clamp(26px, 3.1vw, 38px);
+      height: clamp(26px, 3.1vw, 38px);
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #ffffff 0%, #e2e8f0 100%);
       border: 3.5px solid #111;
@@ -359,11 +364,11 @@
       align-items: center;
       justify-content: center;
       transform: translate(-50%, -50%);
-      transition: left 0.23s linear, top 0.23s linear, transform 0.16s ease-out;
+      transition: left 0.22s linear, top 0.22s linear, transform 0.15s ease-out;
       will-change: left, top, transform;
     }
     .board-token.hopping {
-      transform: translate(-50%, -90%) scale(1.26);
+      transform: translate(-50%, -90%) scale(1.25);
       box-shadow: 0 0 0 2px #fff, 0 14px 18px rgba(0, 0, 0, 0.5);
       z-index: 25;
     }
@@ -395,7 +400,7 @@
       50% { box-shadow: 0 0 0 2px #fff, 0 0 0 10px rgba(245, 158, 11, 0.2), 0 5px 12px rgba(0,0,0,0.65); }
     }
 
-    /* CLASSIC MONOPOLY CENTER (No z-index so outer tiles & owner badges stay unclipped) */
+    /* CLASSIC MONOPOLY CENTER */
     .board-center {
       grid-column: 2 / 11;
       grid-row: 2 / 11;
@@ -467,7 +472,7 @@
       text-transform: uppercase;
     }
 
-    /* PERSISTENT RESTING DICE ON BOARD */
+    /* RESTING DICE TRAY */
     .resting-dice-tray {
       position: absolute;
       bottom: 30px;
@@ -502,7 +507,7 @@
       border-radius: 50%;
     }
 
-    /* ANIMATED ROLLING DICE LAYER INSIDE BOARD CENTER */
+    /* ANIMATED ROLLING DICE LAYER */
     .dice-stage {
       position: absolute;
       inset: 0;
@@ -513,17 +518,17 @@
       gap: 12px;
       z-index: 16;
       pointer-events: none;
-      background: rgba(14, 32, 35, 0.24);
+      background: rgba(14, 32, 35, 0.26);
     }
     .dice-stage-row {
       display: flex;
-      gap: 26px;
+      gap: 24px;
       align-items: center;
       justify-content: center;
     }
     .big-die {
-      width: clamp(50px, 6.2vw, 72px);
-      height: clamp(50px, 6.2vw, 72px);
+      width: clamp(46px, 6vw, 72px);
+      height: clamp(46px, 6vw, 72px);
       background: linear-gradient(145deg, #ffffff 0%, #e5e7eb 100%);
       border: 2.5px solid #111;
       border-radius: 12px;
@@ -535,22 +540,22 @@
       place-items: center;
     }
     .big-die .pip {
-      width: clamp(8px, 1vw, 11px);
-      height: clamp(8px, 1vw, 11px);
+      width: clamp(7px, 1vw, 11px);
+      height: clamp(7px, 1vw, 11px);
       background: #111;
       border-radius: 50%;
     }
-    .big-die.tumble-a { animation: diceTumbleA 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .big-die.tumble-b { animation: diceTumbleB 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .big-die.tumble-a { animation: diceTumbleA 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .big-die.tumble-b { animation: diceTumbleB 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     @keyframes diceTumbleA {
-      0% { transform: translate(-115px, 80px) rotate(-360deg) scale(0.6); opacity: 0.4; }
-      45% { transform: translate(-18px, -36px) rotate(-135deg) scale(1.2); opacity: 1; }
+      0% { transform: translate(-100px, 70px) rotate(-340deg) scale(0.6); opacity: 0.4; }
+      45% { transform: translate(-16px, -32px) rotate(-135deg) scale(1.18); opacity: 1; }
       75% { transform: translate(8px, 10px) rotate(18deg) scale(0.95); }
       100% { transform: translate(0, 0) rotate(-6deg) scale(1); }
     }
     @keyframes diceTumbleB {
-      0% { transform: translate(115px, -80px) rotate(360deg) scale(0.6); opacity: 0.4; }
-      45% { transform: translate(16px, 34px) rotate(145deg) scale(1.2); opacity: 1; }
+      0% { transform: translate(100px, -70px) rotate(340deg) scale(0.6); opacity: 0.4; }
+      45% { transform: translate(16px, 32px) rotate(145deg) scale(1.18); opacity: 1; }
       75% { transform: translate(-6px, -8px) rotate(-16deg) scale(0.95); }
       100% { transform: translate(0, 0) rotate(7deg) scale(1); }
     }
@@ -558,15 +563,15 @@
       background: #11272a;
       color: #fef08a;
       border: 2px solid #fff;
-      padding: 5px 18px;
+      padding: 5px 16px;
       border-radius: 999px;
-      font-size: clamp(12.5px, 1.35vw, 16.5px);
+      font-size: clamp(11.5px, 1.3vw, 16px);
       font-weight: 900;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
       letter-spacing: 0.5px;
     }
 
-    /* CENTER-BOARD POPUP OVERLAY */
+    /* DESKTOP CENTER POPUP OVERLAY (Scrollable body + sticky footer so buttons NEVER clip) */
     .center-popup-layer {
       position: absolute;
       inset: 0;
@@ -574,9 +579,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 10px;
       pointer-events: none;
     }
+    .mobile-popup-dock {
+      display: none;
+      width: 100%;
+    }
+
     .center-popup {
       pointer-events: auto;
       background: linear-gradient(180deg, #1b3b40 0%, #102528 100%);
@@ -585,40 +595,67 @@
       outline: 2px solid #0b191b;
       border-radius: 12px;
       box-shadow: 0 16px 38px rgba(0, 0, 0, 0.7);
-      width: min(94%, 360px);
+      width: min(95%, 360px);
+      max-height: 96%;
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
-      animation: popupIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: popupIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @keyframes popupIn {
-      0% { transform: scale(0.86); opacity: 0; }
+      0% { transform: scale(0.9); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
     .cp-head {
+      flex-shrink: 0;
       background: #0d2023;
       padding: 8px 12px;
       text-align: center;
       border-bottom: 1.5px solid #2e5960;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .cp-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
     }
     .cp-title {
-      font-size: clamp(13px, 1.45vw, 17px);
+      font-size: clamp(12.5px, 1.4vw, 16.5px);
       font-weight: 900;
       letter-spacing: 0.6px;
       text-transform: uppercase;
     }
     .cp-price {
-      font-size: clamp(15px, 1.8vw, 22px);
+      font-size: clamp(15px, 1.75vw, 22px);
       font-weight: 900;
       color: #fde047;
-      margin-top: 2px;
     }
     .cp-body {
-      padding: 12px 14px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       text-align: center;
     }
+    .cp-footer {
+      flex-shrink: 0;
+      padding: 8px 12px 10px;
+      background: rgba(9, 22, 24, 0.9);
+      border-top: 1px solid #2a5056;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cp-footer .btn { margin-top: 0; }
     .cp-turn-row {
       display: flex;
       align-items: center;
@@ -627,8 +664,8 @@
       width: 100%;
     }
     .cp-token-showcase {
-      width: 66px;
-      height: 66px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cbd5e1 100%);
       border: 4px solid #fff;
@@ -645,7 +682,6 @@
     }
     .cp-btn-row .btn { margin-top: 0; flex: 1; }
 
-    /* Outcome / Card reading box inside popup */
     .outcome-actor-pill {
       display: inline-flex;
       align-items: center;
@@ -658,25 +694,33 @@
       font-weight: 800;
       color: #e2f5f2;
     }
-    .outcome-card-box {
+    .outcome-item-box {
       width: 100%;
-      background: rgba(8, 22, 24, 0.62);
+      background: rgba(8, 22, 24, 0.65);
       border: 1.5px solid rgba(255, 255, 255, 0.14);
-      border-radius: 9px;
-      padding: 10px 12px;
-      font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.45;
-      color: #ffffff;
-    }
-    .outcome-extra-list {
-      width: 100%;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      font-size: 12px;
+      gap: 3px;
+    }
+    .outcome-item-title {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .outcome-item-text {
+      font-size: 13px;
       font-weight: 700;
-      color: #fde68a;
+      line-height: 1.38;
+      color: #ffffff;
     }
 
     /* Classic White Title Deed inside FOR SALE Popup */
@@ -711,16 +755,6 @@
       border-bottom: 1px dashed #e5e7eb;
     }
 
-    .outcome-icon-big { font-size: 36px; line-height: 1; }
-    .outcome-amount-pill {
-      font-size: 16px;
-      font-weight: 900;
-      padding: 3px 14px;
-      border-radius: 999px;
-      background: rgba(0,0,0,0.4);
-      border: 1px solid rgba(255,255,255,0.18);
-    }
-
     /* RIGHT SIDEBAR */
     .side-col {
       width: 350px;
@@ -752,6 +786,16 @@
       font-size: 11px;
       font-weight: 800;
       white-space: nowrap;
+    }
+
+    .trade-banner {
+      flex-shrink: 0;
+      background: #143438;
+      border: 1.5px solid #5eead4;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      color: #e6fffa;
     }
 
     .players-panel {
@@ -815,11 +859,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Mini pip dice on active player card */
-    .mini-dice {
-      display: inline-flex;
-      gap: 3px;
-    }
+    .mini-dice { display: inline-flex; gap: 3px; }
     .mini-die {
       width: 21px;
       height: 21px;
@@ -839,7 +879,6 @@
       border-radius: 50%;
     }
 
-    /* Compact Monopoly deed-slot matrix */
     .deed-matrix {
       display: flex;
       flex-wrap: wrap;
@@ -880,7 +919,6 @@
       background: #fff;
     }
 
-    /* BANK BAR */
     .bank-bar {
       flex-shrink: 0;
       background: linear-gradient(180deg, #9fb8a8 0%, #7d9b89 100%);
@@ -896,18 +934,15 @@
       font-size: 16px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.3);
     }
-    .bank-bar.bank-pulse {
-      animation: bankGlow 0.8s ease-out;
-    }
+    .bank-bar.bank-pulse { animation: bankGlow 0.8s ease-out; }
     @keyframes bankGlow {
       0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); filter: brightness(1.25); }
       100% { box-shadow: 0 0 0 16px rgba(250, 204, 21, 0); filter: brightness(1); }
     }
 
-    /* HISTORY LOG PANEL */
     .log-panel {
       flex-shrink: 0;
-      height: 150px;
+      height: 140px;
       background: var(--panel-dark);
       border: 2px solid var(--border);
       border-radius: 10px;
@@ -938,7 +973,7 @@
     }
     .log-feed div { margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 3px; }
 
-    /* CASHFLOW FLYING BANKNOTES & DELTA PILLS (Longer, more readable) */
+    /* CASHFLOW FLYING BANKNOTES & DELTA PILLS */
     .fx-layer {
       position: fixed;
       inset: 0;
@@ -961,7 +996,7 @@
       justify-content: center;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
       transform: translate(-50%, -50%);
-      transition: left 0.9s cubic-bezier(0.25, 0.8, 0.25, 1), top 0.9s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.9s ease, opacity 0.28s ease;
+      transition: left 0.85s cubic-bezier(0.25, 0.8, 0.25, 1), top 0.85s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.85s ease, opacity 0.28s ease;
     }
     .flying-bill.bill-gold {
       background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
@@ -975,7 +1010,7 @@
       border-radius: 999px;
       text-shadow: 0 2px 4px rgba(0,0,0,0.8);
       transform: translate(-50%, -50%);
-      animation: floatDelta 2.6s ease-out forwards;
+      animation: floatDelta 2.4s ease-out forwards;
     }
     .cash-delta.pos { color: #4ade80; background: rgba(6, 78, 59, 0.9); border: 1.5px solid #4ade80; }
     .cash-delta.neg { color: #f87171; background: rgba(127, 29, 29, 0.9); border: 1.5px solid #f87171; }
@@ -986,24 +1021,39 @@
       100% { transform: translate(-50%, -50px) scale(0.95); opacity: 0; }
     }
 
-    /* MOBILE & NARROW SCREENS */
+    /* MOBILE & NARROW SCREENS: Popups dock below the board with ZERO clipping! */
     @media (max-width: 920px) {
       body.in-game { height: auto; overflow-y: auto; }
-      .game-layout { flex-direction: column; overflow: visible; padding: 8px; }
-      :root { --board-size: min(96vw, 560px); }
-      .side-col { width: min(96vw, 560px); height: auto; }
+      .game-layout { flex-direction: column; overflow: visible; padding: 8px; gap: 10px; }
+      :root { --board-size: min(96vw, 540px); }
+      .side-col { width: min(96vw, 540px); height: auto; }
       .players-panel { max-height: 270px; }
+      .center-popup-layer { display: none !important; }
+      .mobile-popup-dock {
+        display: flex;
+        justify-content: center;
+      }
+      .mobile-popup-dock .center-popup {
+        width: 100%;
+        max-height: none;
+      }
+      .resting-dice-tray {
+        bottom: 18px;
+        left: 18px;
+      }
     }
 
     /* MODALS */
     .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 14px; }
-    .modal { background: var(--panel-bg); border: 2px solid var(--border); border-radius: 14px; padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; }
+    .modal { background: var(--panel-bg); border: 2px solid var(--border); border-radius: 14px; padding: 18px; width: 100%; max-width: 390px; max-height: 90dvh; overflow-y: auto; }
     .modal-header { padding: 10px; border-radius: 8px; text-align: center; font-weight: 900; margin-bottom: 12px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
     .rent-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+    .hint-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
     .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .trade-box { background: var(--panel-dark); border: 1px solid var(--border); border-radius: 8px; padding: 8px; max-height: 150px; overflow-y: auto; font-size: 12px; }
-    .trade-item { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .trade-item { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
     .trade-item input { width: auto; }
+    .mort-tag { font-size: 9.5px; color: #fca5a5; font-weight: 800; }
     .hidden { display: none !important; }
     .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--accent); color: #fff; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 100; max-width: 92vw; text-align: center; }
     .toast.err { background: var(--danger); border-color: #fca5a5; }
@@ -1018,7 +1068,7 @@
     <div style="display:flex;gap:8px;align-items:center;">
       <button id="topTradeBtn" class="btn btn-secondary btn-sm hidden" onclick="openTradeModal()">🤝 Trade</button>
       <span id="connStatus" class="conn-pill">🟡 Connecting...</span>
-      <button id="leaveSessionBtn" class="btn btn-secondary btn-sm hidden" onclick="leaveRoom()">Leave Room</button>
+      <button id="leaveSessionBtn" class="btn btn-secondary btn-sm hidden" onclick="leaveRoom()">Leave</button>
     </div>
   </div>
 
@@ -1051,7 +1101,7 @@
     <div class="lobby-sub">Share the invite link with your friends</div>
     <button class="btn btn-secondary" onclick="copyInviteLink()">📋 Copy Invite Link</button>
     <div class="player-list" id="lobbyPlayers"></div>
-    <button id="startBtn" class="btn btn-primary hidden" onclick="socket.emit('startGame')">Start Game</button>
+    <button id="startBtn" class="btn btn-primary hidden" onclick="emitOnce('startGame')">Start Game</button>
     <div id="waitingNote" class="lobby-sub" style="margin-top:12px;">Waiting for host to start...</div>
   </div>
 
@@ -1060,15 +1110,20 @@
     <div class="board" id="board"></div>
 
     <div class="side-col">
+      <!-- On phones (<=920px), active popups render cleanly right here under the board -->
+      <div class="mobile-popup-dock" id="mobilePopupDock"></div>
+
       <div class="status-strip">
         <span id="sideTurnLabel" style="font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Waiting...</span>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button id="quickRollBtn" class="btn btn-primary btn-sm hidden" onclick="socket.emit('rollDice')">🎲 Roll</button>
-          <button id="quickEndBtn" class="btn btn-primary btn-sm hidden" onclick="socket.emit('endTurn')">End ⏭</button>
-          <button id="skipOfflineBtn" class="btn btn-danger btn-sm hidden" onclick="socket.emit('skipDisconnectedTurn')">Skip</button>
+          <button id="quickRollBtn" class="btn btn-primary btn-sm hidden" onclick="emitTurnAction('rollDice')">🎲 Roll</button>
+          <button id="quickEndBtn" class="btn btn-primary btn-sm hidden" onclick="emitTurnAction('endTurn')">End ⏭</button>
+          <button id="skipOfflineBtn" class="btn btn-danger btn-sm hidden" onclick="emitOnce('skipDisconnectedTurn')">Skip</button>
           <span class="timer-pill hidden" id="dockTimer">⏱ --s</span>
         </div>
       </div>
+
+      <div id="otherTradeBanner" class="trade-banner hidden"></div>
 
       <div class="players-panel" id="sidebar"></div>
 
@@ -1178,12 +1233,28 @@
   let openModalTileId = null;
   let toastTimer = null;
   let sessionSuperseded = false;
-  let lastSeenLogId = 0;
 
+  // Clock-skew-proof local deadlines derived from server-sent remainingMs
+  let localPhaseDeadline = null;
+  let localTradeDeadline = null;
+
+  // Animation & popup state (race-free via lastAnimatedEventId)
   let animSeq = 0;
   let isAnimatingTurn = false;
+  let lastAnimatedEventId = 0;
   let visualPos = {};
-  let outcomePopupData = null;
+  let activeOutcomeEvent = null; // Holds structured lastEvent until player presses Continue
+
+  // Double-click guard
+  const actionCooldowns = {};
+
+  function deepClone(obj) {
+    return obj ? JSON.parse(JSON.stringify(obj)) : null;
+  }
+
+  function safeShortName(name, maxChars = 8) {
+    return Array.from(String(name || '')).slice(0, maxChars).join('');
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -1216,6 +1287,19 @@
     return html;
   }
 
+  function emitOnce(event, payload = {}, cooldownMs = 600) {
+    const key = event + ':' + (payload?.tileId ?? payload?.targetUid ?? '');
+    const now = Date.now();
+    if (actionCooldowns[key] && now < actionCooldowns[key]) return;
+    actionCooldowns[key] = now + cooldownMs;
+    socket.emit(event, payload);
+  }
+
+  function emitTurnAction(event, extra = {}) {
+    if (!currentRoom) return;
+    emitOnce(event, { ...extra, expectedSeq: currentRoom.actionSeq }, 700);
+  }
+
   function buildTokenPicker() {
     const grid = document.getElementById('tokenGrid');
     grid.innerHTML = TOKEN_CATALOG.map(t => `
@@ -1235,6 +1319,18 @@
     });
   }
   buildTokenPicker();
+
+  function resetTokenPickerState() {
+    document.querySelectorAll('.token-btn').forEach(b => {
+      b.classList.remove('taken', 'selected');
+      b.disabled = false;
+    });
+    const first = document.querySelector(`.token-btn[data-token="${selectedToken}"]`) || document.querySelector('.token-btn');
+    if (first) {
+      first.classList.add('selected');
+      selectedToken = first.dataset.token;
+    }
+  }
 
   function showToast(msg, isError = true) {
     const t = document.getElementById('toast');
@@ -1262,18 +1358,24 @@
     }
     animSeq++;
     isAnimatingTurn = false;
-    outcomePopupData = null;
+    lastAnimatedEventId = 0;
+    activeOutcomeEvent = null;
+    localPhaseDeadline = null;
+    localTradeDeadline = null;
     currentRoom = null;
     prevRoomSnapshot = null;
     mySeat = null;
     boardInitialized = false;
     visualPos = {};
-    lastSeenLogId = 0;
     closeModal();
     closeTradeModal();
     document.body.classList.remove('in-game');
     document.getElementById('topRoomLabel').textContent = '';
     document.getElementById('topTradeBtn').classList.add('hidden');
+    document.getElementById('codeInput').value = '';
+    document.getElementById('roomPreviewText').textContent = '';
+    resetTokenPickerState();
+
     const url = new URL(window.location);
     url.searchParams.delete('room');
     window.history.replaceState({}, '', url);
@@ -1284,6 +1386,14 @@
   }
 
   function leaveRoom() {
+    if (currentRoom && currentRoom.started && currentRoom.phase !== 'GAME_OVER') {
+      const me = currentRoom.players.find(p => p.seat === mySeat);
+      if (me && !me.bankrupt) {
+        if (!window.confirm('Leaving a live match forfeits your seat and bankrupts your assets. Leave anyway?')) {
+          return;
+        }
+      }
+    }
     let settled = false;
     const finish = () => {
       if (settled) return;
@@ -1298,16 +1408,45 @@
     }
   }
 
+  // Update countdowns every 250ms from clock-skew-proof local deadlines
   setInterval(() => {
     const el = document.getElementById('dockTimer');
-    if (!currentRoom || !currentRoom.phaseDeadline) {
+    const popupTimerEl = document.getElementById('popupTimerPill');
+    const tradeTimerEl = document.getElementById('tradeTimerPill');
+
+    if (localPhaseDeadline !== null && currentRoom && currentRoom.started && currentRoom.phase !== 'GAME_OVER') {
+      const left = Math.max(0, Math.ceil((localPhaseDeadline - Date.now()) / 1000));
+      el.textContent = `⏱ ${left}s`;
+      el.classList.remove('hidden');
+      if (popupTimerEl) popupTimerEl.textContent = `⏱ ${left}s`;
+    } else {
       el.classList.add('hidden');
-      return;
     }
-    const left = Math.max(0, Math.ceil((currentRoom.phaseDeadline - Date.now()) / 1000));
-    el.textContent = `⏱ ${left}s`;
-    el.classList.remove('hidden');
-  }, 500);
+
+    if (tradeTimerEl && localTradeDeadline !== null && currentRoom?.trade) {
+      const tLeft = Math.max(0, Math.ceil((localTradeDeadline - Date.now()) / 1000));
+      tradeTimerEl.textContent = `⏱ ${tLeft}s`;
+    }
+  }, 250);
+
+  // Immediately snap out of throttled animations when tab backgrounds or resumes
+  document.addEventListener('visibilitychange', () => {
+    if (!currentRoom || !currentRoom.started) return;
+    if (isAnimatingTurn) {
+      animSeq++;
+      isAnimatingTurn = false;
+      document.getElementById('diceStage')?.classList.add('hidden');
+      currentRoom.players.forEach(p => { visualPos[p.seat] = p.pos; });
+      if (currentRoom.lastEvent && currentRoom.lastEvent.outcomes && currentRoom.lastEvent.outcomes.length > 0) {
+        activeOutcomeEvent = currentRoom.lastEvent;
+      }
+      renderStaticBoardAndSidebar(currentRoom, { hideCenterPopup: false });
+      positionAllTokens(currentRoom);
+      renderAllPopups(currentRoom);
+    } else if (!document.hidden && boardInitialized) {
+      positionAllTokens(currentRoom);
+    }
+  });
 
   window.addEventListener('resize', () => {
     if (currentRoom && currentRoom.started && boardInitialized) {
@@ -1367,10 +1506,7 @@
       socket.emit('peekRoom', { roomCode: code });
     } else {
       document.getElementById('roomPreviewText').textContent = '';
-      document.querySelectorAll('.token-btn').forEach(b => {
-        b.classList.remove('taken');
-        b.disabled = false;
-      });
+      resetTokenPickerState();
     }
   }
 
@@ -1378,6 +1514,7 @@
     const previewEl = document.getElementById('roomPreviewText');
     if (!info || !info.found) {
       previewEl.textContent = 'Room code not found.';
+      resetTokenPickerState();
       return;
     }
     previewEl.textContent = info.started
@@ -1403,7 +1540,7 @@
     sessionSuperseded = false;
     if (!socket.connected) socket.connect();
     const name = document.getElementById('nameInput').value.trim() || 'Player 1';
-    socket.emit('createRoom', { name, token: selectedToken });
+    emitOnce('createRoom', { name, token: selectedToken }, 1000);
   }
 
   function joinRoom() {
@@ -1412,7 +1549,7 @@
     const name = document.getElementById('nameInput').value.trim() || 'Player';
     const roomCode = document.getElementById('codeInput').value.trim();
     if (!roomCode) return showToast('Enter a 4-letter room code.', true);
-    socket.emit('joinRoom', { roomCode, name, token: selectedToken });
+    emitOnce('joinRoom', { roomCode, name, token: selectedToken }, 1000);
   }
 
   socket.on('joined', ({ roomCode, seat, secret }) => {
@@ -1451,10 +1588,10 @@
   }
 
   /* =====================================================================
-     FLYING BANKNOTES CASHFLOW ANIMATION (Slower, readable)
+     FLYING BANKNOTES CASHFLOW ANIMATION
      ===================================================================== */
   function triggerCashflowFX(prevRoom, nextRoom) {
-    if (!prevRoom || !nextRoom || !prevRoom.started) return;
+    if (document.hidden || !prevRoom || !nextRoom || !prevRoom.started) return;
 
     const deltas = [];
     nextRoom.players.forEach(np => {
@@ -1482,6 +1619,7 @@
       const count = Math.min(7, Math.max(3, Math.ceil(Math.abs(amount) / 60)));
       for (let i = 0; i < count; i++) {
         setTimeout(() => {
+          if (document.hidden) return;
           const bill = document.createElement('div');
           bill.className = `flying-bill ${isGold ? 'bill-gold' : ''}`;
           bill.textContent = '৳';
@@ -1497,9 +1635,9 @@
             });
           });
 
-          setTimeout(() => { bill.style.opacity = '0'; }, 900);
-          setTimeout(() => { bill.remove(); }, 1220);
-        }, i * 105);
+          setTimeout(() => { bill.style.opacity = '0'; }, 850);
+          setTimeout(() => { bill.remove(); }, 1180);
+        }, i * 100);
       }
     };
 
@@ -1510,10 +1648,10 @@
       const pill = document.createElement('div');
       pill.className = `cash-delta ${diff > 0 ? 'pos' : 'neg'}`;
       pill.textContent = `${diff > 0 ? '+' : '-'}৳${Math.abs(diff)}`;
-      pill.style.left = `${c.x + 70}px`;
+      pill.style.left = `${Math.min(window.innerWidth - 55, c.x + 65)}px`;
       pill.style.top = `${c.y - 6}px`;
       fxLayer.appendChild(pill);
-      setTimeout(() => pill.remove(), 2700);
+      setTimeout(() => pill.remove(), 2500);
     };
 
     deltas.forEach(d => spawnDeltaPill(d.seat, d.diff));
@@ -1544,15 +1682,18 @@
   }
 
   /* =====================================================================
-     ROOM UPDATE ORCHESTRATOR
+     RACE-FREE ROOM UPDATE ORCHESTRATOR
      ===================================================================== */
   socket.on('roomUpdate', async (room) => {
     const prev = prevRoomSnapshot;
-    const newestLogId = room.logs?.[0]?.id || 0;
-    const freshLogs = newestLogId > lastSeenLogId
-      ? room.logs.filter(l => l.id > lastSeenLogId).slice().reverse()
-      : [];
-    if (newestLogId > lastSeenLogId) lastSeenLogId = newestLogId;
+
+    // Anchor local deadlines from server remainingMs (immune to client clock skew)
+    localPhaseDeadline = typeof room.phaseRemainingMs === 'number'
+      ? Date.now() + room.phaseRemainingMs
+      : null;
+    localTradeDeadline = room.trade && typeof room.trade.remainingMs === 'number'
+      ? Date.now() + room.trade.remainingMs
+      : null;
 
     currentRoom = room;
     document.getElementById('entryScreen').classList.add('hidden');
@@ -1562,9 +1703,10 @@
     if (!room.started) {
       animSeq++;
       isAnimatingTurn = false;
-      outcomePopupData = null;
+      activeOutcomeEvent = null;
+      lastAnimatedEventId = 0;
       boardInitialized = false;
-      prevRoomSnapshot = structuredClone(room);
+      prevRoomSnapshot = deepClone(room);
       document.body.classList.remove('in-game');
       document.getElementById('topTradeBtn').classList.add('hidden');
       document.getElementById('lobbyScreen').classList.remove('hidden');
@@ -1577,94 +1719,104 @@
     document.getElementById('lobbyScreen').classList.add('hidden');
     document.getElementById('gameScreen').classList.remove('hidden');
 
-    if (!boardInitialized) {
+    // First game frame OR rematch reset (lastEvent cleared / player count changed)
+    const isRematchReset = boardInitialized && prev && prev.phase === 'GAME_OVER' && room.phase === 'ROLL';
+    if (!boardInitialized || isRematchReset) {
+      animSeq++;
+      isAnimatingTurn = false;
+      activeOutcomeEvent = null;
+      lastAnimatedEventId = room.lastEvent?.id || 0;
       initBoardDOM(room);
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
-      renderCenterPopup(room);
+      renderAllPopups(room);
       positionAllTokens(room);
       requestAnimationFrame(() => positionAllTokens(room));
-      prevRoomSnapshot = structuredClone(room);
+      prevRoomSnapshot = deepClone(room);
       return;
     }
 
-    const movedPlayer = prev && prev.started
-      ? room.players.find(np => {
-          const pp = prev.players.find(x => x.seat === np.seat);
-          return pp && pp.pos !== np.pos;
-        })
-      : null;
+    // Clear stale outcome popups if the turn moved on to a different player or entered Auction/Game Over
+    if (activeOutcomeEvent && (
+      ['AUCTION', 'GAME_OVER'].includes(room.phase) ||
+      (prev && prev.turnIndex !== room.turnIndex)
+    )) {
+      activeOutcomeEvent = null;
+    }
 
-    const rolledNow = Boolean(
-      prev && prev.started && (
-        freshLogs.some(l => /rolled|failed 3rd roll/i.test(l.msg)) ||
-        (prev.phase === 'ROLL' && prev.turnIndex === room.turnIndex && room.phase !== 'ROLL')
-      )
+    const ev = room.lastEvent;
+    const isNewAnimatedEvent = Boolean(
+      ev && ev.id > lastAnimatedEventId && (ev.rolled || (ev.moveLegs && ev.moveLegs.length > 0))
     );
 
-    if (rolledNow || movedPlayer) {
+    if (isNewAnimatedEvent) {
+      // Lock immediately so concurrent disconnect/mortgage updates NEVER replay this roll
+      lastAnimatedEventId = ev.id;
+
+      // If tab is hidden, skip animations completely so timers never fall behind
+      if (document.hidden) {
+        animSeq++;
+        isAnimatingTurn = false;
+        document.getElementById('diceStage')?.classList.add('hidden');
+        room.players.forEach(p => { visualPos[p.seat] = p.pos; });
+        if (ev.outcomes && ev.outcomes.length > 0 && !['AUCTION', 'GAME_OVER'].includes(room.phase)) {
+          activeOutcomeEvent = ev;
+        }
+        renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
+        positionAllTokens(room);
+        renderAllPopups(room);
+        prevRoomSnapshot = deepClone(room);
+        if (openModalTileId !== null) renderTileModal(openModalTileId);
+        return;
+      }
+
       const mySeq = ++animSeq;
       isAnimatingTurn = true;
-      outcomePopupData = null;
+      activeOutcomeEvent = null;
 
-      renderStaticBoardAndSidebar(prev, { hideCenterPopup: true });
+      // Keep previous visual positions until token hopping runs
+      renderStaticBoardAndSidebar(prev || room, { hideCenterPopup: true });
 
-      if (rolledNow) {
-        await playDiceRollAnimation(room.dice, mySeq);
-        if (mySeq !== animSeq) return;
+      if (ev.rolled) {
+        await playDiceRollAnimation(ev.dice, mySeq);
+        if (mySeq !== animSeq || document.hidden) return;
       }
 
-      if (movedPlayer) {
-        const oldP = prev.players.find(x => x.seat === movedPlayer.seat);
-        const startPos = visualPos[movedPlayer.seat] ?? oldP.pos;
-        const endPos = movedPlayer.pos;
-        const diceSum = room.dice[0] + room.dice[1];
-        const sentToJailNow = movedPlayer.inJail && !oldP.inJail && endPos === 10;
-        const drewCardNow = freshLogs.some(l => l.msg.includes('🎴'));
-        const movedBack = freshLogs.some(l => /Move back/i.test(l.msg));
-        const hitWrongWay = freshLogs.some(l => /Wrong-Way Driving/i.test(l.msg));
-
-        await animateTokenMove(room, movedPlayer.seat, startPos, endPos, {
-          diceSum,
-          sentToJailNow,
-          drewCardNow,
-          movedBack,
-          hitWrongWay
-        }, mySeq);
-        if (mySeq !== animSeq) return;
-        await sleep(340);
-        if (mySeq !== animSeq) return;
+      if (ev.actor && ev.moveLegs && ev.moveLegs.length > 0) {
+        await animateMoveLegs(currentRoom, ev.actor.seat, ev.moveLegs, mySeq);
+        if (mySeq !== animSeq || document.hidden) return;
+        await sleep(300);
+        if (mySeq !== animSeq || document.hidden) return;
       }
 
-      room.players.forEach(p => { visualPos[p.seat] = p.pos; });
+      // Sync to LATEST currentRoom (in case sidebar updates arrived during animation)
+      currentRoom.players.forEach(p => { visualPos[p.seat] = p.pos; });
       isAnimatingTurn = false;
 
-      // Build mandatory Continue outcome popup (for Vaggo, Samajik, Rent, Tax, Jail, GO, etc.)
-      outcomePopupData = buildLandingOutcomePopup(prev, room, freshLogs);
+      if (ev.outcomes && ev.outcomes.length > 0 && !['AUCTION', 'GAME_OVER'].includes(currentRoom.phase)) {
+        activeOutcomeEvent = ev;
+      }
 
-      renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
-      positionAllTokens(room);
+      renderStaticBoardAndSidebar(currentRoom, { hideCenterPopup: false });
+      positionAllTokens(currentRoom);
+      triggerCashflowFX(prev, currentRoom);
+      renderAllPopups(currentRoom);
+    } else if (isAnimatingTurn) {
+      // Mid-animation background update (e.g. player disconnected or mortgaged):
+      // Refresh sidebar & tile ownership quietly WITHOUT interrupting or replaying the roll!
+      renderStaticBoardAndSidebar(room, { hideCenterPopup: true });
       triggerCashflowFX(prev, room);
-      renderCenterPopup(room);
     } else {
-      animSeq++;
-      isAnimatingTurn = false;
-      document.getElementById('diceStage')?.classList.add('hidden');
+      // Regular non-roll update (buy, auction bid, trade, mortgage, end turn, rematch)
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
-
-      // Keep any unread outcome popup open until the player presses Continue,
-      // unless an Auction or Game Over starts
-      if (['AUCTION', 'GAME_OVER'].includes(room.phase)) {
-        outcomePopupData = null;
-      }
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
       positionAllTokens(room);
       triggerCashflowFX(prev, room);
-      renderCenterPopup(room);
+      renderAllPopups(room);
     }
 
     if (openModalTileId !== null) renderTileModal(openModalTileId);
-    prevRoomSnapshot = structuredClone(room);
+    prevRoomSnapshot = deepClone(room);
   });
 
   async function playDiceRollAnimation(finalDice, seq) {
@@ -1682,13 +1834,13 @@
     d0.classList.add('tumble-a');
     d1.classList.add('tumble-b');
 
-    for (let i = 0; i < 10; i++) {
-      if (seq !== animSeq) return;
+    for (let i = 0; i < 9; i++) {
+      if (seq !== animSeq || document.hidden) { stage.classList.add('hidden'); return; }
       d0.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
       d1.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
-      await sleep(95);
+      await sleep(92);
     }
-    if (seq !== animSeq) return;
+    if (seq !== animSeq || document.hidden) { stage.classList.add('hidden'); return; }
 
     d0.innerHTML = renderDieFaceHtml(finalDice[0]);
     d1.innerHTML = renderDieFaceHtml(finalDice[1]);
@@ -1698,8 +1850,7 @@
       : `ROLLED ${finalDice[0]} + ${finalDice[1]} = ${sum}`;
     banner.classList.remove('hidden');
 
-    // Hold dice result long enough for everyone to read clearly
-    await sleep(1400);
+    await sleep(1250);
     if (seq !== animSeq) return;
     stage.classList.add('hidden');
   }
@@ -1707,7 +1858,7 @@
   async function hopSteps(room, seat, steps, stepDelay, seq) {
     const tokEl = document.getElementById(`board-tok-${seat}`);
     for (const nextTileIdx of steps) {
-      if (seq !== animSeq) return false;
+      if (seq !== animSeq || document.hidden) return false;
       visualPos[seat] = nextTileIdx;
       if (tokEl) tokEl.classList.add('hopping');
       positionAllTokens(room);
@@ -1719,62 +1870,29 @@
     return true;
   }
 
-  function buildForwardSteps(from, to) {
-    const dist = (to - from + 40) % 40;
-    const arr = [];
-    for (let i = 1; i <= dist; i++) arr.push((from + i) % 40);
-    return arr;
-  }
+  async function animateMoveLegs(room, seat, moveLegs, seq) {
+    for (let legIdx = 0; legIdx < moveLegs.length; legIdx++) {
+      if (seq !== animSeq || document.hidden) return;
+      const leg = moveLegs[legIdx];
+      let steps = [];
+      if (leg.mode === 'jump') {
+        steps = [leg.to];
+      } else if (leg.mode === 'backward') {
+        const dist = (leg.from - leg.to + 40) % 40;
+        for (let i = 1; i <= dist; i++) steps.push((leg.from - i + 40) % 40);
+      } else {
+        const dist = (leg.to - leg.from + 40) % 40;
+        for (let i = 1; i <= dist; i++) steps.push((leg.from + i) % 40);
+      }
 
-  async function animateTokenMove(room, seat, startPos, endPos, meta, seq) {
-    if (startPos === endPos) return;
-    const { diceSum, sentToJailNow, drewCardNow, movedBack, hitWrongWay } = meta;
+      const delay = steps.length > 14 ? 105 : 240;
+      const ok = await hopSteps(room, seat, steps, delay, seq);
+      if (!ok) return;
 
-    // 1. If a Vaggo/Samajik card moved the player after landing, hop to the card tile first!
-    if (drewCardNow && diceSum > 0) {
-      const cardTile = (startPos + diceSum) % 40;
-      if (cardTile !== startPos && cardTile !== endPos) {
-        const leg1 = buildForwardSteps(startPos, cardTile);
-        const ok = await hopSteps(room, seat, leg1, 260, seq);
-        if (!ok) return;
-        await sleep(360);
-        if (seq !== animSeq) return;
-
-        if (sentToJailNow) {
-          await hopSteps(room, seat, [endPos], 280, seq);
-        } else if (movedBack) {
-          const backSteps = [];
-          const dist = (cardTile - endPos + 40) % 40;
-          for (let i = 1; i <= dist; i++) backSteps.push((cardTile - i + 40) % 40);
-          await hopSteps(room, seat, backSteps, 260, seq);
-        } else {
-          const leg2 = buildForwardSteps(cardTile, endPos);
-          await hopSteps(room, seat, leg2, leg2.length > 12 ? 115 : 220, seq);
-        }
-        return;
+      if (legIdx < moveLegs.length - 1) {
+        await sleep(340);
       }
     }
-
-    // 2. If landed on Wrong-Way Driving (30), hop to 30 first, then jump to Jail (10)
-    if (sentToJailNow && hitWrongWay && startPos !== 30) {
-      const toCop = buildForwardSteps(startPos, 30);
-      const ok = await hopSteps(room, seat, toCop, 260, seq);
-      if (!ok) return;
-      await sleep(380);
-      if (seq !== animSeq) return;
-      await hopSteps(room, seat, [10], 280, seq);
-      return;
-    }
-
-    // 3. Direct jump to Jail (e.g., 3 doubles in a row)
-    if (sentToJailNow) {
-      await hopSteps(room, seat, [endPos], 280, seq);
-      return;
-    }
-
-    // 4. Standard forward roll movement
-    const steps = buildForwardSteps(startPos, endPos);
-    await hopSteps(room, seat, steps, steps.length > 14 ? 115 : 260, seq);
   }
 
   function highlightTile(tileIdx) {
@@ -1783,133 +1901,11 @@
     if (target) target.classList.add('tile-landed');
   }
 
-  function buildLandingOutcomePopup(prev, room, freshLogs) {
-    if (['AUCTION', 'GAME_OVER'].includes(room.phase)) {
-      return null;
-    }
-
-    const actorPrev = prev?.players?.[prev.turnIndex];
-    const actorNow = actorPrev
-      ? (room.players.find(p => p.seat === actorPrev.seat) || actorPrev)
-      : room.players[room.turnIndex];
-    if (!actorNow) return null;
-
-    const actorInfo = { name: actorNow.name, token: actorNow.token, color: actorNow.color };
-    const cashDiff = actorPrev ? (actorNow.cash - actorPrev.cash) : 0;
-    const cashPill = cashDiff !== 0 ? `${cashDiff > 0 ? '+' : '-'}৳${Math.abs(cashDiff)}` : '';
-    const cashColor = cashDiff >= 0 ? '#4ade80' : '#f87171';
-
-    const tile = room.board[actorNow.pos];
-    const joined = freshLogs.map(l => l.msg).join(' ');
-    const drewCardNow = freshLogs.some(l => l.msg.includes('🎴'));
-
-    // 1. VAGGO / SAMAJIK CARD — ALWAYS show on everyone's screen (even if it leads to BUY or DEBT!)
-    if (drewCardNow && room.lastCard) {
-      const cardLogIdx = freshLogs.findIndex(l => l.msg.includes('🎴'));
-      const extraDetails = freshLogs
-        .slice(cardLogIdx + 1)
-        .map(l => l.msg)
-        .filter(m => !m.includes('Doubles bonus'));
-
-      return {
-        title: `${room.lastCard.deck.toUpperCase()} CARD`,
-        actor: actorInfo,
-        icon: room.lastCard.deck === 'Vaggo' ? '❓' : '🎁',
-        message: room.lastCard.text,
-        details: extraDetails,
-        amountText: cashPill,
-        amountColor: cashColor,
-        accent: room.lastCard.deck === 'Vaggo' ? '#f97316' : '#3b82f6'
-      };
-    }
-
-    // For non-card moves that land on an unowned property, FOR SALE popup takes over immediately
-    if (room.phase === 'BUY_DECISION') {
-      return null;
-    }
-
-    // 2. JAIL EVENTS
-    if (/Sent to Jail|Airport Rd Jam|escaped Jail/i.test(joined)) {
-      const jailLine = freshLogs.find(l => /Sent to|Airport Rd Jam|escaped Jail/i.test(l.msg))?.msg || `${actorNow.name} is in Airport Rd Jam.`;
-      const escaped = /escaped Jail/i.test(jailLine);
-      return {
-        title: escaped ? 'ESCAPED TRAFFIC JAM!' : 'AIRPORT RD TRAFFIC JAM',
-        actor: actorInfo,
-        icon: escaped ? '🔓' : '🚓',
-        message: jailLine,
-        details: [],
-        amountText: cashPill,
-        amountColor: cashColor,
-        accent: escaped ? '#10b981' : '#ef4444'
-      };
-    }
-
-    // 3. RENT PAID / OWED
-    const rentLog = freshLogs.find(l => l.msg.includes('rent'));
-    if (rentLog) {
-      const m = rentLog.msg.match(/৳(\d+)/);
-      return {
-        title: `RENT — ${tile.name.toUpperCase()}`,
-        actor: actorInfo,
-        icon: '🏠',
-        message: rentLog.msg,
-        details: freshLogs.filter(l => l.msg.includes('passed Padma Bridge GO')).map(l => l.msg),
-        amountText: m ? `-৳${m[1]}` : cashPill,
-        amountColor: '#f87171',
-        accent: '#f59e0b'
-      };
-    }
-
-    // 4. TAX SQUARES
-    if (tile.type === 'tax') {
-      return {
-        title: tile.name.toUpperCase(),
-        actor: actorInfo,
-        icon: '🏛️',
-        message: `${actorNow.name} owes ৳${tile.amount} for ${tile.name}.`,
-        details: freshLogs.filter(l => l.msg.includes('passed Padma Bridge GO')).map(l => l.msg),
-        amountText: `-৳${tile.amount}`,
-        amountColor: '#f87171',
-        accent: '#ef4444'
-      };
-    }
-
-    // 5. HATIRJHEEL CHILL (FREE PARKING)
-    if (tile.type === 'parking') {
-      return {
-        title: 'HATIRJHEEL CHILL SPOT',
-        actor: actorInfo,
-        icon: '🌳',
-        message: `${actorNow.name} is relaxing at Hatirjheel Chill Spot. Zero rent!`,
-        details: [],
-        amountText: cashPill,
-        amountColor: cashColor,
-        accent: '#10b981'
-      };
-    }
-
-    // 6. PADMA BRIDGE GO
-    if (tile.type === 'go') {
-      return {
-        title: 'PADMA BRIDGE GO',
-        actor: actorInfo,
-        icon: '💰',
-        message: `${actorNow.name} landed on Padma Bridge GO and collected ৳200!`,
-        details: [],
-        amountText: '+৳200',
-        amountColor: '#4ade80',
-        accent: '#10b981'
-      };
-    }
-
-    return null;
-  }
-
   function dismissOutcomePopup() {
-    outcomePopupData = null;
+    activeOutcomeEvent = null;
     if (currentRoom && !isAnimatingTurn) {
       renderStaticBoardAndSidebar(currentRoom, { hideCenterPopup: false });
-      renderCenterPopup(currentRoom);
+      renderAllPopups(currentRoom);
     }
   }
 
@@ -1931,7 +1927,7 @@
           <span style="font-size:12px; color:${p.connected ? '#10b981' : '#ef4444'}">
             ${p.connected ? 'Ready' : 'Offline'}
           </span>
-          ${isHost && p.seat !== mySeat ? `<button class="btn btn-danger btn-sm" onclick="socket.emit('kickPlayer',{targetSeat:${p.seat}})">Kick</button>` : ''}
+          ${isHost && p.seat !== mySeat ? `<button class="btn btn-danger btn-sm" onclick="emitOnce('kickPlayer',{targetUid:'${esc(p.uid)}'})">Kick</button>` : ''}
         </div>
       </div>
     `).join('');
@@ -2070,8 +2066,8 @@
     const tokLayer = document.getElementById('tokenLayer');
     tokLayer.innerHTML = room.players.map(p => `
       <div class="board-token" id="board-tok-${p.seat}" style="border-color:${p.color};">
-        ${renderTokenIcon(p.token, 23)}
-        <span class="tok-name-tag" style="background:${p.color};color:#fff;">${esc(p.name.slice(0, 8))}</span>
+        ${renderTokenIcon(p.token, 22)}
+        <span class="tok-name-tag" style="background:${p.color};color:#fff;">${esc(safeShortName(p.name, 8))}</span>
       </div>
     `).join('');
 
@@ -2107,8 +2103,8 @@
       const offsets = group.length === 1
         ? [[0, 0]]
         : group.length === 2
-          ? [[-10, -6], [10, 8]]
-          : [[-11, -10], [11, -10], [-11, 10], [11, 10], [0, 0], [0, -14]];
+          ? [[-9, -6], [9, 8]]
+          : [[-10, -9], [10, -9], [-10, 9], [10, 9], [0, 0], [0, -13]];
 
       group.forEach((p, idx) => {
         const el = document.getElementById(`board-tok-${p.seat}`);
@@ -2129,9 +2125,13 @@
     const me = room.players.find(p => p.seat === mySeat);
     const isMyTurn = Boolean(activePlayer && activePlayer.seat === mySeat && room.phase !== 'GAME_OVER');
 
+    // Sync resting dice only when a roll has happened in the game
     const rd0 = document.getElementById('restDie0');
     const rd1 = document.getElementById('restDie1');
-    if (rd0 && rd1) {
+    const tray = document.getElementById('restingDiceTray');
+    const hasRolledThisMatch = Boolean(room.lastEvent && room.lastEvent.rolled);
+    if (tray) tray.classList.toggle('hidden', !hasRolledThisMatch);
+    if (rd0 && rd1 && hasRolledThisMatch) {
       rd0.innerHTML = renderDieFaceHtml(room.dice[0]);
       rd1.innerHTML = renderDieFaceHtml(room.dice[1]);
     }
@@ -2176,7 +2176,12 @@
       }
     });
 
-    const canTrade = Boolean(me && !me.bankrupt && ['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase) && !room.trade);
+    const canTrade = Boolean(
+      me && !me.bankrupt &&
+      ['ROLL', 'END_TURN'].includes(room.phase) &&
+      !room.trade &&
+      room.players.some(p => p.seat !== mySeat && !p.bankrupt && p.connected)
+    );
     document.getElementById('topTradeBtn').classList.toggle('hidden', !canTrade);
 
     const turnLabel = document.getElementById('sideTurnLabel');
@@ -2184,18 +2189,29 @@
       turnLabel.innerHTML = `${renderTokenIcon(activePlayer.token, 15)} ${esc(activePlayer.name)}'s Turn ${activePlayer.inJail ? '(Jail)' : ''}`;
     }
 
-    // Hide quick Roll/End buttons while an outcome popup is waiting for Continue
-    const popupBlocking = Boolean(outcomePopupData);
+    const popupBlocking = Boolean(activeOutcomeEvent);
     document.getElementById('quickRollBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'ROLL' && !isAnimatingTurn && !popupBlocking));
     document.getElementById('quickEndBtn').classList.toggle('hidden', !(isMyTurn && room.phase === 'END_TURN' && !isAnimatingTurn && !popupBlocking));
 
     const showSkip = Boolean(
       activePlayer && activePlayer.seat !== mySeat && !activePlayer.connected &&
-      !['AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(room.phase)
+      ['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase)
     );
     document.getElementById('skipOfflineBtn').classList.toggle('hidden', !showSkip);
     document.getElementById('roomCodeBadge').textContent = `ROOM ${room.code}`;
 
+    // Non-blocking banner if two OTHER players are negotiating a trade
+    const otherTradeEl = document.getElementById('otherTradeBanner');
+    if (room.trade && room.trade.fromSeat !== mySeat && room.trade.toSeat !== mySeat) {
+      const fp = room.players.find(p => p.seat === room.trade.fromSeat);
+      const tp = room.players.find(p => p.seat === room.trade.toSeat);
+      otherTradeEl.classList.remove('hidden');
+      otherTradeEl.innerHTML = `🤝 <strong>${esc(fp?.name)}</strong> sent a trade offer to <strong>${esc(tp?.name)}</strong>`;
+    } else {
+      otherTradeEl.classList.add('hidden');
+    }
+
+    const showMiniDiceForTurn = Boolean(room.phase !== 'ROLL' && hasRolledThisMatch);
     const sidebarEl = document.getElementById('sidebar');
     sidebarEl.innerHTML = room.players.map((p, i) => {
       const isTurn = i === room.turnIndex;
@@ -2225,7 +2241,7 @@
               </span>
             </div>
             <div class="p-cash-wrap">
-              ${isTurn ? `<div class="mini-dice"><span class="mini-die">${renderDieFaceHtml(room.dice[0])}</span><span class="mini-die">${renderDieFaceHtml(room.dice[1])}</span></div>` : ''}
+              ${isTurn && showMiniDiceForTurn ? `<div class="mini-dice"><span class="mini-die">${renderDieFaceHtml(room.dice[0])}</span><span class="mini-die">${renderDieFaceHtml(room.dice[1])}</span></div>` : ''}
               <span class="p-cash">৳${p.cash}</span>
             </div>
           </div>
@@ -2240,68 +2256,46 @@
     if (wasAtTop) logEl.scrollTop = 0;
 
     if (hideCenterPopup) {
-      document.getElementById('centerPopupLayer').innerHTML = '';
+      const c = document.getElementById('centerPopupLayer');
+      const m = document.getElementById('mobilePopupDock');
+      if (c) c.innerHTML = '';
+      if (m) m.innerHTML = '';
     }
   }
 
   /* =====================================================================
-     CENTER-BOARD POPUP RENDERER
+     RESPONSIVE POPUP RENDERER (Desktop Center + Mobile Below-Board Dock)
      ===================================================================== */
-  function renderCenterPopup(room) {
-    const layer = document.getElementById('centerPopupLayer');
-    if (!layer || isAnimatingTurn) {
-      if (layer) layer.innerHTML = '';
-      return;
-    }
+  function buildPopupHtml(room) {
+    if (isAnimatingTurn) return '';
 
     const activePlayer = room.players[room.turnIndex];
     const me = room.players.find(p => p.seat === mySeat);
     const isMyTurn = Boolean(activePlayer && activePlayer.seat === mySeat && room.phase !== 'GAME_OVER');
+    const isHost = room.hostSeat === mySeat;
+    const secLeft = localPhaseDeadline ? Math.max(0, Math.ceil((localPhaseDeadline - Date.now()) / 1000)) : null;
 
-    // 1. GAME OVER
+    // 1. GAME OVER + REMATCH
     if (room.phase === 'GAME_OVER') {
-      layer.innerHTML = `
+      return `
         <div class="center-popup">
           <div class="cp-head"><div class="cp-title" style="color:#fde047;">🏆 GAME OVER</div></div>
           <div class="cp-body">
             ${room.winner ? `
-              <div class="cp-token-showcase" style="border-color:${room.winner.color};">${renderTokenIcon(room.winner.token, 44)}</div>
+              <div class="cp-token-showcase" style="border-color:${room.winner.color};">${renderTokenIcon(room.winner.token, 42)}</div>
               <div style="font-size:18px;font-weight:900;">${esc(room.winner.name)} Wins!</div>
             ` : '<div>Match Ended</div>'}
           </div>
-        </div>
-      `;
-      return;
-    }
-
-    // 2. PENDING TRADE OFFER
-    if (room.trade) {
-      const fromP = room.players.find(p => p.seat === room.trade.fromSeat);
-      const toP = room.players.find(p => p.seat === room.trade.toSeat);
-      const offerNames = room.trade.offerTiles.map(id => esc(room.board[id].name)).join(', ') || 'None';
-      const reqNames = room.trade.requestTiles.map(id => esc(room.board[id].name)).join(', ') || 'None';
-      layer.innerHTML = `
-        <div class="center-popup">
-          <div class="cp-head"><div class="cp-title" style="color:#5eead4;">🤝 TRADE PROPOSAL</div></div>
-          <div class="cp-body">
-            <div style="font-size:13px;font-weight:800;">${esc(fromP.name)} ⇄ ${esc(toP.name)}</div>
-            <div style="font-size:12px;color:#d1fae5;">Offers: <strong>৳${room.trade.offerCash}</strong> + [${offerNames}]</div>
-            <div style="font-size:12px;color:#fef08a;">Requests: <strong>৳${room.trade.requestCash}</strong> + [${reqNames}]</div>
-            ${room.trade.toSeat === mySeat ? `
-              <div class="cp-btn-row">
-                <button class="btn btn-primary" onclick="socket.emit('respondTrade',{accept:true})">ACCEPT</button>
-                <button class="btn btn-danger" onclick="socket.emit('respondTrade',{accept:false})">DECLINE</button>
-              </div>
-            ` : room.trade.fromSeat === mySeat ? `
-              <button class="btn btn-secondary" onclick="socket.emit('cancelTrade')">Cancel Offer</button>
-            ` : `<div style="font-size:11.5px;color:var(--muted);">Waiting for ${esc(toP.name)} to respond...</div>`}
+          <div class="cp-footer">
+            ${isHost
+              ? `<button class="btn btn-primary" onclick="emitOnce('rematch',{},1200)">🔄 PLAY AGAIN (REMATCH)</button>`
+              : `<div style="font-size:12px;color:var(--muted);text-align:center;">Waiting for host to start a rematch...</div>`}
           </div>
         </div>
       `;
-      return;
     }
 
-    // 3. AUCTION (Timed — always visible so players can bid)
+    // 2. AUCTION (Visible timer right inside header for mobile + desktop)
     if (room.phase === 'AUCTION' && room.auction) {
       const aTile = room.board[room.auction.tileId];
       const highP = room.players.find(p => p.seat === room.auction.highestBidderSeat);
@@ -2310,83 +2304,99 @@
       const canBid10 = me && !me.bankrupt && !iPassed && me.cash >= minNext && room.auction.highestBidderSeat !== mySeat;
       const canBid50 = me && !me.bankrupt && !iPassed && me.cash >= room.auction.highestBid + 50 && room.auction.highestBidderSeat !== mySeat;
 
-      layer.innerHTML = `
+      return `
         <div class="center-popup" style="border-color:#fde047;">
           <div class="cp-head">
-            <div class="cp-title" style="color:#fde047;">🔨 AUCTION: ${esc(aTile.name)}</div>
+            <div class="cp-head-row">
+              <div class="cp-title" style="color:#fde047;">🔨 AUCTION: ${esc(aTile.name)}</div>
+              <span class="timer-pill" id="popupTimerPill">⏱ ${secLeft ?? '--'}s</span>
+            </div>
             <div class="cp-price">৳${room.auction.highestBid}</div>
           </div>
           <div class="cp-body">
             <div style="font-size:12.5px;">Highest Bidder: <strong>${highP ? renderTokenIcon(highP.token, 16) + ' ' + esc(highP.name) : 'None yet'}</strong></div>
+          </div>
+          <div class="cp-footer">
             ${me && !me.bankrupt && !iPassed ? `
               <div class="cp-btn-row">
-                <button class="btn btn-gold" ${!canBid10 ? 'disabled' : ''} onclick="socket.emit('placeBid',{amount:${minNext}})">BID ৳${minNext}</button>
-                <button class="btn btn-gold" ${!canBid50 ? 'disabled' : ''} onclick="socket.emit('placeBid',{amount:${room.auction.highestBid + 50}})">+৳50</button>
-                <button class="btn btn-danger" ${room.auction.highestBidderSeat === mySeat ? 'disabled' : ''} onclick="socket.emit('passAuction')">PASS</button>
+                <button class="btn btn-gold" ${!canBid10 ? 'disabled' : ''} onclick="emitOnce('placeBid',{amount:${minNext}},400)">BID ৳${minNext}</button>
+                <button class="btn btn-gold" ${!canBid50 ? 'disabled' : ''} onclick="emitOnce('placeBid',{amount:${room.auction.highestBid + 50}},400)">+৳50</button>
+                <button class="btn btn-danger" ${room.auction.highestBidderSeat === mySeat ? 'disabled' : ''} onclick="emitOnce('passAuction',{},400)">PASS</button>
               </div>
-            ` : `<div style="font-size:11.5px;color:var(--muted);">Waiting for other bidders...</div>`}
+            ` : `<div style="font-size:11.5px;color:var(--muted);text-align:center;">Waiting for other bidders...</div>`}
           </div>
         </div>
       `;
-      return;
     }
 
-    // 4. MANDATORY "CONTINUE" OUTCOME / CARD POPUP (Stays on EVERY player's screen until they press Continue!)
-    if (outcomePopupData) {
-      const d = outcomePopupData;
-      const actorBadge = d.actor ? `
+    // 3. MANDATORY "CONTINUE" OUTCOME / CARD POPUP (Shows ALL outcomes together — no masking, sticky Continue button)
+    if (activeOutcomeEvent && activeOutcomeEvent.outcomes && activeOutcomeEvent.outcomes.length > 0) {
+      const ev = activeOutcomeEvent;
+      const primary = ev.outcomes[0];
+      const actorBadge = ev.actor ? `
         <div class="outcome-actor-pill">
-          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid ${d.actor.color};">
-            ${renderTokenIcon(d.actor.token, 13)}
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid ${ev.actor.color};">
+            ${renderTokenIcon(ev.actor.token, 13)}
           </span>
-          <span>${esc(d.actor.name)}</span>
+          <span>${esc(ev.actor.name)}</span>
         </div>
       ` : '';
 
-      const extraHtml = (d.details && d.details.length > 0)
-        ? `<div class="outcome-extra-list">${d.details.map(line => `<div>${formatLogHtml(line)}</div>`).join('')}</div>`
-        : '';
+      const itemsHtml = ev.outcomes.map(o => `
+        <div class="outcome-item-box" style="border-left-color:${o.accent || '#10b981'};">
+          <div class="outcome-item-title" style="color:${o.accent || '#5eead4'};">
+            <span>${o.icon || ''} ${esc(o.title)}</span>
+            ${o.amountText ? `<span style="color:${o.amountColor || '#fff'};">${esc(o.amountText)}</span>` : ''}
+          </div>
+          <div class="outcome-item-text">${formatLogHtml(o.text)}</div>
+        </div>
+      `).join('');
 
-      layer.innerHTML = `
-        <div class="center-popup" style="border-color:${d.accent || '#d5ebe8'};">
+      return `
+        <div class="center-popup" style="border-color:${primary.accent || '#d5ebe8'};">
           <div class="cp-head">
-            <div class="cp-title" style="color:${d.accent || '#fff'};">${esc(d.title)}</div>
+            <div class="cp-title" style="color:${primary.accent || '#fff'};">${esc(primary.title)}</div>
           </div>
           <div class="cp-body">
             ${actorBadge}
-            <div class="outcome-icon-big">${d.icon}</div>
-            <div class="outcome-card-box">${formatLogHtml(d.message)}</div>
-            ${extraHtml}
-            ${d.amountText ? `<div class="outcome-amount-pill" style="color:${d.amountColor};">${esc(d.amountText)}</div>` : ''}
-            <button class="btn btn-primary" style="margin-top:2px;padding:11px;" onclick="dismissOutcomePopup()">CONTINUE</button>
+            ${itemsHtml}
+          </div>
+          <div class="cp-footer">
+            <button class="btn btn-primary" style="padding:11px;" onclick="dismissOutcomePopup()">CONTINUE</button>
           </div>
         </div>
       `;
-      return;
     }
 
-    // 5. DEBT RESOLUTION
+    // 4. DEBT RESOLUTION (With 2-minute countdown in header)
     if (room.phase === 'DEBT_RESOLUTION' && room.debt) {
       const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
       const isDebtor = debtor && debtor.seat === mySeat;
-      layer.innerHTML = `
+      return `
         <div class="center-popup" style="border-color:#fca5a5;">
-          <div class="cp-head" style="background:#450a0a;"><div class="cp-title" style="color:#fca5a5;">⚠️ DEBT DUE</div><div class="cp-price">৳${room.debt.amount}</div></div>
+          <div class="cp-head" style="background:#450a0a;">
+            <div class="cp-head-row">
+              <div class="cp-title" style="color:#fca5a5;">⚠️ DEBT DUE</div>
+              <span class="timer-pill" id="popupTimerPill">⏱ ${secLeft ?? '--'}s</span>
+            </div>
+            <div class="cp-price">৳${room.debt.amount}</div>
+          </div>
           <div class="cp-body">
-            <div style="font-size:12.5px;"><strong>${esc(debtor.name)}</strong> has ৳${debtor.cash}. Click your properties around the board to sell buildings or mortgage!</div>
+            <div style="font-size:12.5px;"><strong>${esc(debtor.name)}</strong> has ৳${debtor.cash}. Tap owned properties to sell buildings or mortgage!</div>
+          </div>
+          <div class="cp-footer">
             ${isDebtor ? `
               <div class="cp-btn-row">
-                <button class="btn btn-primary" ${debtor.cash < room.debt.amount ? 'disabled' : ''} onclick="socket.emit('payDebt')">PAY ৳${room.debt.amount}</button>
-                <button class="btn btn-danger" onclick="socket.emit('declareBankruptcy')">BANKRUPT</button>
+                <button class="btn btn-primary" ${debtor.cash < room.debt.amount ? 'disabled' : ''} onclick="emitTurnAction('payDebt')">PAY ৳${room.debt.amount}</button>
+                <button class="btn btn-danger" onclick="emitTurnAction('declareBankruptcy')">BANKRUPT</button>
               </div>
-            ` : `<div style="font-size:11.5px;color:var(--muted);">Waiting for ${esc(debtor.name)} to raise funds...</div>`}
+            ` : `<div style="font-size:11.5px;color:var(--muted);text-align:center;">Waiting for ${esc(debtor.name)} to settle debt...</div>`}
           </div>
         </div>
       `;
-      return;
     }
 
-    // 6. FOR SALE TITLE DEED
+    // 5. FOR SALE TITLE DEED (Always outranks non-involved trades; sticky BUY / AUCTION footer)
     if (room.phase === 'BUY_DECISION') {
       const tile = room.board[activePlayer.pos];
       const headerBg = GROUP_COLORS[tile.group] || '#334155';
@@ -2397,31 +2407,30 @@
       if (tile.type === 'property') {
         deedRows = `
           <div class="deed-row"><span>RENT</span><span>৳${tile.rents[0]}</span></div>
-          <div class="deed-row"><span>With 1 Apt</span><span>৳${tile.rents[1]}</span></div>
-          <div class="deed-row"><span>With 2 Apts</span><span>৳${tile.rents[2]}</span></div>
-          <div class="deed-row"><span>With 3 Apts</span><span>৳${tile.rents[3]}</span></div>
-          <div class="deed-row"><span>With 4 Apts</span><span>৳${tile.rents[4]}</span></div>
-          <div class="deed-row"><span>With HOTEL</span><span>৳${tile.rents[5]}</span></div>
+          <div class="deed-row"><span>1 / 2 Apts</span><span>৳${tile.rents[1]} / ৳${tile.rents[2]}</span></div>
+          <div class="deed-row"><span>3 / 4 Apts</span><span>৳${tile.rents[3]} / ৳${tile.rents[4]}</span></div>
+          <div class="deed-row"><span>HOTEL</span><span>৳${tile.rents[5]}</span></div>
           <div class="deed-row"><span>Build Cost</span><span>৳${tile.houseCost}</span></div>
         `;
       } else if (tile.type === 'transport') {
         deedRows = `
-          <div class="deed-row"><span>1 Hub Owned</span><span>৳25</span></div>
-          <div class="deed-row"><span>2 Hubs Owned</span><span>৳50</span></div>
-          <div class="deed-row"><span>3 Hubs Owned</span><span>৳100</span></div>
-          <div class="deed-row"><span>4 Hubs Owned</span><span>৳200</span></div>
+          <div class="deed-row"><span>1 / 2 Hubs</span><span>৳25 / ৳50</span></div>
+          <div class="deed-row"><span>3 / 4 Hubs</span><span>৳100 / ৳200</span></div>
         `;
       } else if (tile.type === 'utility') {
         deedRows = `
-          <div class="deed-row"><span>1 Utility Owned</span><span>4× Dice</span></div>
-          <div class="deed-row"><span>2 Utilities Owned</span><span>10× Dice</span></div>
+          <div class="deed-row"><span>1 Utility</span><span>4× Dice</span></div>
+          <div class="deed-row"><span>2 Utilities</span><span>10× Dice</span></div>
         `;
       }
 
-      layer.innerHTML = `
+      return `
         <div class="center-popup">
           <div class="cp-head">
-            <div class="cp-title">FOR SALE</div>
+            <div class="cp-head-row">
+              <div class="cp-title">FOR SALE</div>
+              <span class="timer-pill" id="popupTimerPill">⏱ ${secLeft ?? '--'}s</span>
+            </div>
             <div class="cp-price">৳${tile.price}</div>
           </div>
           <div class="cp-body">
@@ -2429,16 +2438,55 @@
               <div class="deed-header" style="background:${headerBg};${headerTxt}">${esc(tile.name)}</div>
               ${deedRows}
             </div>
+          </div>
+          <div class="cp-footer">
             ${isMyTurn ? `
               <div class="cp-btn-row">
-                <button class="btn btn-primary" ${!canAfford ? 'disabled' : ''} onclick="socket.emit('buyProperty')">BUY</button>
-                <button class="btn btn-gold" onclick="socket.emit('declineProperty')">AUCTION</button>
+                <button class="btn btn-primary" ${!canAfford ? 'disabled' : ''} onclick="emitTurnAction('buyProperty')">BUY (৳${tile.price})</button>
+                <button class="btn btn-gold" onclick="emitTurnAction('declineProperty')">AUCTION</button>
               </div>
-            ` : `<div style="font-size:12px;color:var(--muted);">${esc(activePlayer.name)} is deciding...</div>`}
+              ${!canAfford ? `<div style="font-size:11px;color:#fde68a;text-align:center;">Tap an owned property to mortgage, or send to Auction.</div>` : ''}
+            ` : `<div style="font-size:12px;color:var(--muted);text-align:center;">${esc(activePlayer.name)} is deciding...</div>`}
           </div>
         </div>
       `;
-      return;
+    }
+
+    // 6. PENDING TRADE OFFER (Only shown as popup to the two players involved!)
+    if (room.trade && (room.trade.fromSeat === mySeat || room.trade.toSeat === mySeat)) {
+      const fromP = room.players.find(p => p.seat === room.trade.fromSeat);
+      const toP = room.players.find(p => p.seat === room.trade.toSeat);
+      const fmtTile = (id) => {
+        const t = room.board[id];
+        return `${esc(t.name)}${t.mortgaged ? ' [M]' : ''}`;
+      };
+      const offerNames = room.trade.offerTiles.map(fmtTile).join(', ') || 'None';
+      const reqNames = room.trade.requestTiles.map(fmtTile).join(', ') || 'None';
+      const tSec = localTradeDeadline ? Math.max(0, Math.ceil((localTradeDeadline - Date.now()) / 1000)) : '--';
+
+      return `
+        <div class="center-popup">
+          <div class="cp-head">
+            <div class="cp-head-row">
+              <div class="cp-title" style="color:#5eead4;">🤝 TRADE OFFER</div>
+              <span class="timer-pill" id="tradeTimerPill">⏱ ${tSec}s</span>
+            </div>
+          </div>
+          <div class="cp-body">
+            <div style="font-size:13px;font-weight:800;">${esc(fromP.name)} ⇄ ${esc(toP.name)}</div>
+            <div style="font-size:12px;color:#d1fae5;">Offers: <strong>৳${room.trade.offerCash}</strong> + [${offerNames}]</div>
+            <div style="font-size:12px;color:#fef08a;">Requests: <strong>৳${room.trade.requestCash}</strong> + [${reqNames}]</div>
+          </div>
+          <div class="cp-footer">
+            ${room.trade.toSeat === mySeat ? `
+              <div class="cp-btn-row">
+                <button class="btn btn-primary" onclick="emitOnce('respondTrade',{accept:true})">ACCEPT</button>
+                <button class="btn btn-danger" onclick="emitOnce('respondTrade',{accept:false})">DECLINE</button>
+              </div>
+            ` : `<button class="btn btn-secondary" onclick="emitOnce('cancelTrade')">Cancel Offer</button>`}
+          </div>
+        </div>
+      `;
     }
 
     // 7. MY TURN: ROLL DICE or END TURN
@@ -2446,38 +2494,46 @@
       const actionHtml = room.phase === 'ROLL'
         ? `
           <div style="flex:1;display:flex;flex-direction:column;gap:8px;align-items:center;">
-            <div style="display:flex;gap:8px;">
-              <div class="small-pip-die">${renderDieFaceHtml(room.dice[0])}</div>
-              <div class="small-pip-die">${renderDieFaceHtml(room.dice[1])}</div>
-            </div>
-            <button class="btn btn-primary" style="margin-top:0;padding:11px;" onclick="socket.emit('rollDice')">🎲 ROLL DICE</button>
+            <button class="btn btn-primary" style="margin-top:0;padding:12px;" onclick="emitTurnAction('rollDice')">🎲 ROLL DICE</button>
             ${activePlayer.inJail && activePlayer.cash >= 50
-              ? `<button class="btn btn-gold btn-sm" style="width:100%;" onclick="socket.emit('payJailFine')">Pay ৳50 Bail</button>`
+              ? `<button class="btn btn-gold btn-sm" style="width:100%;" onclick="emitTurnAction('payJailFine')">Pay ৳50 Bail</button>`
               : ''}
           </div>
         `
         : `
           <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
-            <button class="btn btn-primary" style="margin-top:0;padding:12px;" onclick="socket.emit('endTurn')">END TURN</button>
-            <div style="font-size:10.5px;color:var(--muted);">Click any owned tile to build/mortgage</div>
+            <button class="btn btn-primary" style="margin-top:0;padding:12px;" onclick="emitTurnAction('endTurn')">END TURN</button>
+            <div style="font-size:10.5px;color:var(--muted);">Tap any owned tile to build or mortgage</div>
           </div>
         `;
 
-      layer.innerHTML = `
+      return `
         <div class="center-popup">
-          <div class="cp-head"><div class="cp-title">${esc(activePlayer.name)}'s Turn</div></div>
+          <div class="cp-head">
+            <div class="cp-head-row">
+              <div class="cp-title">${esc(activePlayer.name)}'s Turn</div>
+              <span class="timer-pill" id="popupTimerPill">⏱ ${secLeft ?? '--'}s</span>
+            </div>
+          </div>
           <div class="cp-body">
             <div class="cp-turn-row">
-              <div class="cp-token-showcase" style="border-color:${activePlayer.color};">${renderTokenIcon(activePlayer.token, 44)}</div>
+              <div class="cp-token-showcase" style="border-color:${activePlayer.color};">${renderTokenIcon(activePlayer.token, 42)}</div>
               ${actionHtml}
             </div>
           </div>
         </div>
       `;
-      return;
     }
 
-    layer.innerHTML = '';
+    return '';
+  }
+
+  function renderAllPopups(room) {
+    const html = buildPopupHtml(room);
+    const desktopLayer = document.getElementById('centerPopupLayer');
+    const mobileDock = document.getElementById('mobilePopupDock');
+    if (desktopLayer) desktopLayer.innerHTML = html;
+    if (mobileDock) mobileDock.innerHTML = html;
   }
 
   function openTileModal(tileId) {
@@ -2508,10 +2564,13 @@
     }
 
     const owner = currentRoom.players.find(p => p.seat === tile.ownerSeat);
-    const isMyProperty = owner && owner.seat === mySeat && !owner.bankrupt;
+    const isMyProperty = Boolean(owner && owner.seat === mySeat && !owner.bankrupt);
 
     body += `<div class="rent-row"><span>Owner</span><strong>${owner ? renderTokenIcon(owner.token, 15) + ' ' + esc(owner.name) : 'Unowned'}</strong></div>`;
     body += `<div class="rent-row"><span>Purchase Price</span><span>৳${tile.price}</span></div>`;
+    if (tile.mortgaged) {
+      body += `<div class="rent-row"><span>Status</span><strong style="color:#f87171;">MORTGAGED (No Rent)</strong></div>`;
+    }
 
     if (tile.type === 'property') {
       body += `
@@ -2529,18 +2588,52 @@
       body += `<div class="rent-row"><span>Rent (1 / 2 utilities)</span><span>4x / 10x Dice Roll</span></div>`;
     }
 
-    if (isMyProperty && !['GAME_OVER', 'AUCTION'].includes(currentRoom.phase)) {
-      if (tile.type === 'property' && !tile.mortgaged && tile.houses < 5) {
-        body += `<button class="btn btn-primary" onclick="socket.emit('buildHouse',{tileId:${tile.id}})">Build Upgrade (-৳${tile.houseCost})</button>`;
-      }
-      if (tile.type === 'property' && tile.houses > 0) {
-        body += `<button class="btn btn-gold" onclick="socket.emit('sellHouse',{tileId:${tile.id}})">Sell Building (+৳${Math.floor(tile.houseCost / 2)})</button>`;
-      }
-      if (tile.houses === 0) {
-        const mLabel = tile.mortgaged
-          ? `Unmortgage (-৳${Math.ceil(tile.price * 0.55)})`
-          : `Mortgage (+৳${Math.floor(tile.price / 2)})`;
-        body += `<button class="btn btn-secondary" onclick="socket.emit('toggleMortgage',{tileId:${tile.id}})">${mLabel}</button>`;
+    if (isMyProperty) {
+      const canManageNow =
+        !['GAME_OVER', 'AUCTION'].includes(currentRoom.phase) &&
+        !(currentRoom.phase === 'DEBT_RESOLUTION' && currentRoom.debt?.debtorSeat !== mySeat);
+
+      if (!canManageNow) {
+        body += `<div class="hint-note">Property management is paused during ${currentRoom.phase.replace('_', ' ').toLowerCase()}.</div>`;
+      } else {
+        const groupTiles = tile.group ? currentRoom.board.filter(t => t.group === tile.group) : [];
+        const ownsFullUnmortgaged = groupTiles.length > 0 && groupTiles.every(t => t.ownerSeat === mySeat && !t.mortgaged);
+        const groupHasBuildings = groupTiles.some(t => t.houses > 0);
+        const minH = groupTiles.length ? Math.min(...groupTiles.map(t => t.houses)) : 0;
+        const maxH = groupTiles.length ? Math.max(...groupTiles.map(t => t.houses)) : 0;
+
+        if (tile.type === 'property' && !tile.mortgaged && tile.houses < 5) {
+          const canBuild = ownsFullUnmortgaged && tile.houses <= minH && owner.cash >= tile.houseCost;
+          const reason = !ownsFullUnmortgaged
+            ? 'Own all unmortgaged tiles in this color group to build'
+            : tile.houses > minH
+              ? 'Build evenly across this color group'
+              : owner.cash < tile.houseCost
+                ? `Need ৳${tile.houseCost} cash`
+                : '';
+          body += `<button class="btn btn-primary" ${!canBuild ? 'disabled' : ''} onclick="emitOnce('buildHouse',{tileId:${tile.id}})">Build Upgrade (-৳${tile.houseCost})</button>`;
+          if (reason) body += `<div class="hint-note">${reason}</div>`;
+        }
+
+        if (tile.type === 'property' && tile.houses > 0) {
+          const canSell = tile.houses >= maxH;
+          body += `<button class="btn btn-gold" ${!canSell ? 'disabled' : ''} onclick="emitOnce('sellHouse',{tileId:${tile.id}})">Sell Building (+৳${Math.floor(tile.houseCost / 2)})</button>`;
+          if (!canSell) body += `<div class="hint-note">Sell buildings evenly across this color group</div>`;
+        }
+
+        if (tile.houses === 0) {
+          const unmortCost = Math.ceil(tile.price * 0.55);
+          const canToggle = tile.mortgaged
+            ? owner.cash >= unmortCost
+            : !groupHasBuildings;
+          const mLabel = tile.mortgaged
+            ? `Unmortgage (-৳${unmortCost})`
+            : `Mortgage (+৳${Math.floor(tile.price / 2)})`;
+          body += `<button class="btn btn-secondary" ${!canToggle ? 'disabled' : ''} onclick="emitOnce('toggleMortgage',{tileId:${tile.id},expectMortgaged:${tile.mortgaged}})">${mLabel}</button>`;
+          if (!canToggle) {
+            body += `<div class="hint-note">${tile.mortgaged ? `Need ৳${unmortCost} to unmortgage` : 'Sell all buildings in this color group before mortgaging'}</div>`;
+          }
+        }
       }
     }
 
@@ -2555,17 +2648,24 @@
 
   function openTradeModal() {
     if (!currentRoom) return;
+    if (!['ROLL', 'END_TURN'].includes(currentRoom.phase)) {
+      return showToast('Trades can only be proposed during Roll or End Turn.', true);
+    }
     const me = currentRoom.players.find(p => p.seat === mySeat);
-    const others = currentRoom.players.filter(p => p.seat !== mySeat && !p.bankrupt);
-    if (!me || others.length === 0) return;
+    const onlineOthers = currentRoom.players.filter(p => p.seat !== mySeat && !p.bankrupt && p.connected);
+    if (!me || onlineOthers.length === 0) {
+      return showToast('No online opponents available to trade with.', true);
+    }
 
-    const myTradable = currentRoom.board.filter(t => t.ownerSeat === mySeat && t.houses === 0 && !(t.group && currentRoom.board.some(g => g.group === t.group && g.houses > 0)));
+    const myTradable = currentRoom.board.filter(
+      t => t.ownerSeat === mySeat && t.houses === 0 && !(t.group && currentRoom.board.some(g => g.group === t.group && g.houses > 0))
+    );
 
     document.getElementById('tradeModalContent').innerHTML = `
       <div class="modal-header" style="background:var(--teal-btn)">🤝 Propose Trade</div>
-      <label>Trade With</label>
+      <label>Trade With (Online Players)</label>
       <select id="tradeTargetSelect" onchange="updateTradePartnerTiles()">
-        ${others.map(p => `<option value="${p.seat}">${esc(p.name)} (${TOKEN_MAP[p.token]?.label || 'Token'}) — ৳${p.cash}</option>`).join('')}
+        ${onlineOthers.map(p => `<option value="${p.seat}">${esc(p.name)} (${TOKEN_MAP[p.token]?.label || 'Token'}) — ৳${p.cash}</option>`).join('')}
       </select>
 
       <div class="trade-grid">
@@ -2576,7 +2676,7 @@
             ${myTradable.map(t => `
               <label class="trade-item">
                 <input type="checkbox" class="offer-tile-cb" value="${t.id}" />
-                <span>${esc(t.name)}</span>
+                <span>${esc(t.name)} ${t.mortgaged ? '<span class="mort-tag">[M]</span>' : ''}</span>
               </label>
             `).join('') || '<span style="color:var(--muted);">No tradable tiles</span>'}
           </div>
@@ -2588,7 +2688,7 @@
         </div>
       </div>
 
-      <button class="btn btn-primary" onclick="submitTrade()">Send Trade Offer</button>
+      <button id="sendTradeBtn" class="btn btn-primary" onclick="submitTrade()">Send Trade Offer</button>
       <button class="btn btn-danger" onclick="closeTradeModal()">Cancel</button>
     `;
     updateTradePartnerTiles();
@@ -2597,24 +2697,33 @@
 
   function updateTradePartnerTiles() {
     const targetSeat = Number(document.getElementById('tradeTargetSelect').value);
-    const partnerTiles = currentRoom.board.filter(t => t.ownerSeat === targetSeat && t.houses === 0 && !(t.group && currentRoom.board.some(g => g.group === t.group && g.houses > 0)));
+    const partnerTiles = currentRoom.board.filter(
+      t => t.ownerSeat === targetSeat && t.houses === 0 && !(t.group && currentRoom.board.some(g => g.group === t.group && g.houses > 0))
+    );
     document.getElementById('partnerTradeTiles').innerHTML = partnerTiles.map(t => `
       <label class="trade-item">
         <input type="checkbox" class="req-tile-cb" value="${t.id}" />
-        <span>${esc(t.name)}</span>
+        <span>${esc(t.name)} ${t.mortgaged ? '<span class="mort-tag">[M]</span>' : ''}</span>
       </label>
     `).join('') || '<span style="color:var(--muted);">No tradable tiles</span>';
   }
 
   function submitTrade() {
+    const sendBtn = document.getElementById('sendTradeBtn');
     const toSeat = Number(document.getElementById('tradeTargetSelect').value);
     const offerCash = Math.max(0, Math.floor(Number(document.getElementById('tradeOfferCash').value) || 0));
     const requestCash = Math.max(0, Math.floor(Number(document.getElementById('tradeRequestCash').value) || 0));
     const offerTiles = [...document.querySelectorAll('.offer-tile-cb:checked')].map(cb => Number(cb.value));
     const requestTiles = [...document.querySelectorAll('.req-tile-cb:checked')].map(cb => Number(cb.value));
 
-    socket.emit('proposeTrade', { toSeat, offerCash, offerTiles, requestCash, requestTiles });
-    closeTradeModal();
+    if (sendBtn) sendBtn.disabled = true;
+    socket.emit('proposeTrade', { toSeat, offerCash, offerTiles, requestCash, requestTiles }, (res) => {
+      if (sendBtn) sendBtn.disabled = false;
+      if (res && res.ok) {
+        closeTradeModal();
+        showToast('Trade offer sent!', false);
+      }
+    });
   }
 
   function closeTradeModal() {
