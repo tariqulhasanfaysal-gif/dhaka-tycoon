@@ -11,6 +11,7 @@ const server = http.createServer(app);
 const io = new Server(server, {
   pingInterval: 10000,
   pingTimeout: 20000,
+  maxHttpBufferSize: 10 * 1024, // 10 KB cap per socket packet
   connectionStateRecovery: {
     maxDisconnectionDuration: 2 * 60 * 1000,
     skipMiddlewares: true
@@ -23,9 +24,16 @@ const ALLOWED_TOKENS = ['🛺', '🐯', '🏏', '☕', '🐟', '🚕'];
 const PLAYER_COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444'];
 
 const TURN_TIMEOUT_MS = 90 * 1000;
-const DISCONNECT_GRACE_MS = 90 * 1000;
+const OFFLINE_TURN_TIMEOUT_MS = 20 * 1000;
+const DEBT_TIMEOUT_MS = 120 * 1000;
 const AUCTION_START_MS = 25 * 1000;
 const AUCTION_BID_RESET_MS = 20 * 1000;
+const TRADE_TIMEOUT_MS = 60 * 1000;
+const HOST_MIGRATE_GRACE_MS = 30 * 1000;
+
+const MAX_GLOBAL_ROOMS = 500;
+const MAX_ROOMS_PER_IP = 3;
+const MAX_CREATES_PER_MIN = 6;
 
 const BOARD_TEMPLATE = [
   { id: 0, name: 'Padma Bridge GO', type: 'go' },
@@ -103,23 +111,31 @@ const SAMAJIK_CARDS = [
 const rooms = {};
 const createRateMap = new Map();
 
+// Use rightmost proxy-appended IP in x-forwarded-for (not client-spoofable leftmost)
 function getClientIp(socket) {
   const fwd = socket.handshake.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.length > 0) {
-    return fwd.split(',')[0].trim();
+  if (typeof fwd === 'string' && fwd.trim().length > 0) {
+    const parts = fwd.split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
   }
   return socket.handshake.address || 'unknown';
 }
 
+// Strip HTML meta-chars, control chars, zero-width & Unicode bidi overrides
 function sanitizeName(raw, fallback) {
   if (typeof raw !== 'string') return fallback;
-  const cleaned = raw.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
-  return cleaned || fallback;
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '')
+    .replace(/[<>&"'`\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const sliced = Array.from(cleaned).slice(0, 16).join('');
+  return sliced || fallback;
 }
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  for (let attempt = 0; attempt < 20; attempt++) {
+  for (let attempt = 0; attempt < 25; attempt++) {
     const bytes = crypto.randomBytes(4);
     let code = '';
     for (let i = 0; i < 4; i++) code += chars[bytes[i] % chars.length];
@@ -144,13 +160,12 @@ function drawCard(room, type) {
       room.vaggoIdx = 0;
     }
     return VAGGO_CARDS[room.vaggoDeck[room.vaggoIdx++]];
-  } else {
-    if (room.samajikIdx >= room.samajikDeck.length) {
-      room.samajikDeck = shuffledIndices(SAMAJIK_CARDS.length);
-      room.samajikIdx = 0;
-    }
-    return SAMAJIK_CARDS[room.samajikDeck[room.samajikIdx++]];
   }
+  if (room.samajikIdx >= room.samajikDeck.length) {
+    room.samajikDeck = shuffledIndices(SAMAJIK_CARDS.length);
+    room.samajikIdx = 0;
+  }
+  return SAMAJIK_CARDS[room.samajikDeck[room.samajikIdx++]];
 }
 
 function createFreshBoard() {
@@ -162,10 +177,18 @@ function createFreshBoard() {
   }));
 }
 
+function getEffectiveTurnTimeout(room) {
+  const current = room.players[room.turnIndex];
+  if (current && !current.connected) return OFFLINE_TURN_TIMEOUT_MS;
+  return TURN_TIMEOUT_MS;
+}
+
 function setPhase(room, phase, durationMs = null) {
   room.phase = phase;
   room.phaseDeadline = durationMs ? Date.now() + durationMs : null;
-  if (['AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(phase)) {
+  room.actionSeq += 1;
+  // Never allow open trades to linger into BUY_DECISION, AUCTION, DEBT_RESOLUTION, or GAME_OVER
+  if (['BUY_DECISION', 'AUCTION', 'DEBT_RESOLUTION', 'GAME_OVER'].includes(phase)) {
     room.trade = null;
   }
 }
@@ -173,19 +196,47 @@ function setPhase(room, phase, durationMs = null) {
 function finishActionPhase(room) {
   if (room.phase === 'GAME_OVER') return;
   const current = room.players[room.turnIndex];
-  if (current && room.rolledDoubles && !current.inJail && !current.bankrupt) {
+  if (!current || current.bankrupt) {
+    advanceTurn(room);
+    return;
+  }
+  if (room.rolledDoubles && !current.inJail) {
     room.rolledDoubles = false;
-    setPhase(room, 'ROLL', TURN_TIMEOUT_MS);
+    setPhase(room, 'ROLL', getEffectiveTurnTimeout(room));
     addLog(room, `🎲 Doubles bonus! ${current.name} gets to roll again.`);
   } else {
-    setPhase(room, 'END_TURN', TURN_TIMEOUT_MS);
+    setPhase(room, 'END_TURN', getEffectiveTurnTimeout(room));
   }
 }
 
 function addLog(room, msg) {
   room.lastActivity = Date.now();
   room.logs.unshift({ id: ++room.logSeq, msg });
-  if (room.logs.length > 45) room.logs.pop();
+  if (room.logs.length > 50) room.logs.pop();
+}
+
+function createEventBuilder(room, actor, { rolled = false, dice = null, isDoubles = false } = {}) {
+  return {
+    id: ++room.eventSeq,
+    turnIndex: room.turnIndex,
+    actor: actor ? { seat: actor.seat, name: actor.name, token: actor.token, color: actor.color } : null,
+    rolled,
+    dice: dice ? [...dice] : [...room.dice],
+    isDoubles,
+    moveLegs: [],
+    outcomes: [],
+    startCash: actor ? actor.cash : 0,
+    cashDiff: 0
+  };
+}
+
+function finalizeEvent(room, ev, actor) {
+  if (!ev) return;
+  if (actor) {
+    ev.cashDiff = actor.cash - ev.startCash;
+  }
+  delete ev.startCash;
+  room.lastEvent = ev;
 }
 
 function isTileTradable(room, tileId, ownerSeat) {
@@ -210,6 +261,9 @@ function checkGameOver(room) {
   const alive = room.players.filter(p => !p.bankrupt);
   if (alive.length <= 1) {
     setPhase(room, 'GAME_OVER', null);
+    room.debt = null;
+    room.auction = null;
+    room.trade = null;
     room.winner = alive[0]
       ? { seat: alive[0].seat, name: alive[0].name, token: alive[0].token, color: alive[0].color }
       : null;
@@ -221,7 +275,7 @@ function checkGameOver(room) {
   return false;
 }
 
-function executeBankruptcy(room, debtor, creditorSeat = null) {
+function executeBankruptcy(room, debtor, creditorSeat = null, reasonText = null) {
   let buildingProceeds = 0;
   room.board.forEach(tile => {
     if (tile.ownerSeat === debtor.seat && tile.houses > 0) {
@@ -235,6 +289,11 @@ function executeBankruptcy(room, debtor, creditorSeat = null) {
   debtor.bankrupt = true;
   room.trade = null;
 
+  if (room.debt && room.debt.debtorSeat === debtor.seat) {
+    room.debt = null;
+  }
+
+  const prefix = reasonText || `${debtor.name} went bankrupt`;
   if (creditorSeat !== null) {
     const creditor = room.players.find(p => p.seat === creditorSeat && !p.bankrupt);
     if (creditor) {
@@ -245,7 +304,7 @@ function executeBankruptcy(room, debtor, creditorSeat = null) {
         }
       });
       const bNote = buildingProceeds > 0 ? ` (incl. ৳${buildingProceeds} from liquidated buildings)` : '';
-      addLog(room, `💀 ${debtor.name} went bankrupt! ৳${estateCash}${bNote} and all unbuilt properties transferred to ${creditor.name}.`);
+      addLog(room, `💀 ${prefix}! ৳${estateCash}${bNote} and all unbuilt properties transferred to ${creditor.name}.`);
     } else {
       room.board.forEach(tile => {
         if (tile.ownerSeat === debtor.seat) {
@@ -253,7 +312,7 @@ function executeBankruptcy(room, debtor, creditorSeat = null) {
           tile.mortgaged = false;
         }
       });
-      addLog(room, `💀 ${debtor.name} went bankrupt and returned all assets to the bank.`);
+      addLog(room, `💀 ${prefix} and returned all assets to the bank.`);
     }
   } else {
     room.board.forEach(tile => {
@@ -262,17 +321,27 @@ function executeBankruptcy(room, debtor, creditorSeat = null) {
         tile.mortgaged = false;
       }
     });
-    addLog(room, `💀 ${debtor.name} went bankrupt to the bank! Properties are back on the market.`);
+    addLog(room, `💀 ${prefix} to the bank! Properties are back on the market.`);
   }
 
   if (!checkGameOver(room)) {
-    if (room.turnIndex === debtor.seat) {
+    if (room.phase === 'AUCTION' && room.auction) {
+      if (room.auction.highestBidderSeat === debtor.seat) {
+        room.auction.highestBidderSeat = null;
+        room.auction.highestBid = 0;
+      }
+      if (!room.auction.passedSeats.includes(debtor.seat)) {
+        room.auction.passedSeats.push(debtor.seat);
+      }
+      checkAuctionComplete(room);
+    }
+    if (room.turnIndex === debtor.seat && room.phase !== 'AUCTION') {
       advanceTurn(room);
     }
   }
 }
 
-function chargePlayer(room, player, amount, creditorSeat = null, resumePhase = 'END_TURN', pendingJailMove = 0) {
+function chargePlayer(room, player, amount, creditorSeat = null, resumePhase = 'END_TURN', pendingJailMove = 0, ev = null) {
   if (amount <= 0) return 'PAID';
 
   if (player.cash >= amount) {
@@ -286,11 +355,21 @@ function chargePlayer(room, player, amount, creditorSeat = null, resumePhase = '
 
   const maxPossible = player.cash + getLiquidationPower(room, player.seat);
   if (maxPossible < amount) {
+    if (ev) {
+      ev.outcomes.push({
+        kind: 'BANKRUPT',
+        title: 'BANKRUPTCY',
+        icon: '💀',
+        text: `${player.name} could not cover ৳${amount} and went bankrupt!`,
+        accent: '#ef4444'
+      });
+    }
     executeBankruptcy(room, player, creditorSeat);
     return 'BANKRUPT';
   }
 
-  setPhase(room, 'DEBT_RESOLUTION', null);
+  // Enforce a 2-minute debt liquidation deadline so AFK/departed debtors never freeze the game
+  setPhase(room, 'DEBT_RESOLUTION', DEBT_TIMEOUT_MS);
   room.debt = {
     debtorSeat: player.seat,
     creditorSeat,
@@ -298,17 +377,28 @@ function chargePlayer(room, player, amount, creditorSeat = null, resumePhase = '
     resumePhase,
     pendingJailMove
   };
-  addLog(room, `⚠️ ${player.name} owes ৳${amount} (has ৳${player.cash}). Sell buildings or mortgage properties to raise funds!`);
+  addLog(room, `⚠️ ${player.name} owes ৳${amount} (has ৳${player.cash}). Raise funds within 2 minutes or go bankrupt!`);
   return 'DEBT';
 }
 
-function sendToJail(room, player) {
+function sendToJail(room, player, ev = null, reason = null) {
+  const fromPos = player.pos;
   player.pos = 10;
   player.inJail = true;
   player.jailTurns = 0;
   room.rolledDoubles = false;
   room.doublesCount = 0;
-  setPhase(room, 'END_TURN', TURN_TIMEOUT_MS);
+  if (ev) {
+    if (fromPos !== 10) ev.moveLegs.push({ from: fromPos, to: 10, mode: 'jump' });
+    ev.outcomes.push({
+      kind: 'JAIL_SENT',
+      title: 'AIRPORT RD TRAFFIC JAM',
+      icon: '🚓',
+      text: reason || `${player.name} was sent directly to Airport Rd Jam!`,
+      accent: '#ef4444'
+    });
+  }
+  setPhase(room, 'END_TURN', getEffectiveTurnTimeout(room));
 }
 
 function calculateRent(room, tile, diceSum, isCardUtility = false) {
@@ -335,20 +425,66 @@ function calculateRent(room, tile, diceSum, isCardUtility = false) {
 }
 
 function resolveLanding(room, player, diceSum, opts = {}) {
-  const { preserveCard = false, isCardUtility = false } = opts;
+  const { preserveCard = false, isCardUtility = false, ev = null, depth = 0 } = opts;
+  if (depth > 4) {
+    finishActionPhase(room);
+    return;
+  }
   const tile = room.board[player.pos];
   if (!preserveCard) room.lastCard = null;
 
   if (tile.type === 'gotojail') {
-    addLog(room, `🚓 ${player.name} caught wrong-way driving! Sent to Airport Rd Jam.`);
-    sendToJail(room, player);
+    const msg = `${player.name} caught wrong-way driving! Sent to Airport Rd Jam.`;
+    addLog(room, `🚓 ${msg}`);
+    sendToJail(room, player, ev, msg);
     return;
   }
 
   if (tile.type === 'tax') {
     addLog(room, `💸 ${player.name} landed on ${tile.name} (৳${tile.amount}).`);
-    const status = chargePlayer(room, player, tile.amount, null, 'END_TURN');
+    if (ev) {
+      ev.outcomes.push({
+        kind: 'TAX',
+        title: tile.name.toUpperCase(),
+        icon: '🏛️',
+        text: `${player.name} owes ৳${tile.amount} to the Bank for ${tile.name}.`,
+        amountText: `-৳${tile.amount}`,
+        amountColor: '#f87171',
+        accent: '#ef4444'
+      });
+    }
+    const status = chargePlayer(room, player, tile.amount, null, 'END_TURN', 0, ev);
     if (status === 'PAID') finishActionPhase(room);
+    return;
+  }
+
+  if (tile.type === 'parking') {
+    if (ev) {
+      ev.outcomes.push({
+        kind: 'PARKING',
+        title: 'HATIRJHEEL CHILL SPOT',
+        icon: '🌳',
+        text: `${player.name} is chilling at Free Parking. Zero rent!`,
+        accent: '#10b981'
+      });
+    }
+    finishActionPhase(room);
+    return;
+  }
+
+  if (tile.type === 'go') {
+    if (ev && !ev.outcomes.some(o => o.kind === 'GO')) {
+      ev.outcomes.push({
+        kind: 'GO',
+        title: 'PADMA BRIDGE GO',
+        icon: '💰',
+        text: `${player.name} landed on Padma Bridge GO (+৳200)!`,
+        amountText: '+৳200',
+        amountColor: '#4ade80',
+        accent: '#10b981'
+      });
+    }
+    finishActionPhase(room);
     return;
   }
 
@@ -357,12 +493,22 @@ function resolveLanding(room, player, diceSum, opts = {}) {
     room.lastCard = { deck: tile.name, text: card.text };
     addLog(room, `🎴 [${tile.name}] ${player.name}: ${card.text}`);
 
+    if (ev) {
+      ev.outcomes.push({
+        kind: 'CARD',
+        title: `${tile.name.toUpperCase()} CARD`,
+        icon: tile.type === 'vaggo' ? '❓' : '🎁',
+        text: card.text,
+        accent: tile.type === 'vaggo' ? '#f97316' : '#3b82f6'
+      });
+    }
+
     if (card.action === 'cash') {
       if (card.amount >= 0) {
         player.cash += card.amount;
         finishActionPhase(room);
       } else {
-        const status = chargePlayer(room, player, Math.abs(card.amount), null, 'END_TURN');
+        const status = chargePlayer(room, player, Math.abs(card.amount), null, 'END_TURN', 0, ev);
         if (status === 'PAID') finishActionPhase(room);
       }
     } else if (card.action === 'collectAll') {
@@ -377,18 +523,28 @@ function resolveLanding(room, player, diceSum, opts = {}) {
       player.cash += collected;
       finishActionPhase(room);
     } else if (card.action === 'jail') {
-      sendToJail(room, player);
+      sendToJail(room, player, ev, `${player.name} was sent directly to Airport Rd Jam!`);
     } else if (card.action === 'move') {
+      const fromPos = player.pos;
       if (card.target < player.pos) {
         player.cash += 200;
         addLog(room, `💰 ${player.name} passed Padma Bridge GO and collected ৳200.`);
       }
       player.pos = card.target;
-      resolveLanding(room, player, diceSum, { preserveCard: true });
+      if (ev && fromPos !== card.target) {
+        ev.moveLegs.push({ from: fromPos, to: card.target, mode: 'forward' });
+      }
+      resolveLanding(room, player, diceSum, { preserveCard: true, ev, depth: depth + 1 });
     } else if (card.action === 'moveRel') {
-      player.pos = (player.pos + card.steps + 40) % 40;
-      resolveLanding(room, player, diceSum, { preserveCard: true });
+      const fromPos = player.pos;
+      const toPos = (player.pos + card.steps + 40) % 40;
+      player.pos = toPos;
+      if (ev && fromPos !== toPos) {
+        ev.moveLegs.push({ from: fromPos, to: toPos, mode: card.steps < 0 ? 'backward' : 'forward' });
+      }
+      resolveLanding(room, player, diceSum, { preserveCard: true, ev, depth: depth + 1 });
     } else if (card.action === 'nearestUtility') {
+      const fromPos = player.pos;
       const utilities = [12, 28];
       let target = utilities.find(u => u > player.pos);
       if (target === undefined) {
@@ -397,7 +553,10 @@ function resolveLanding(room, player, diceSum, opts = {}) {
         addLog(room, `💰 ${player.name} passed Padma Bridge GO and collected ৳200.`);
       }
       player.pos = target;
-      resolveLanding(room, player, diceSum, { preserveCard: true, isCardUtility: true });
+      if (ev && fromPos !== target) {
+        ev.moveLegs.push({ from: fromPos, to: target, mode: 'forward' });
+      }
+      resolveLanding(room, player, diceSum, { preserveCard: true, isCardUtility: true, ev, depth: depth + 1 });
     } else if (card.action === 'repairs') {
       let total = 0;
       room.board.forEach(t => {
@@ -407,7 +566,18 @@ function resolveLanding(room, player, diceSum, opts = {}) {
       });
       if (total > 0) {
         addLog(room, `🔧 ${player.name} owes ৳${total} in building repairs.`);
-        const status = chargePlayer(room, player, total, null, 'END_TURN');
+        if (ev) {
+          ev.outcomes.push({
+            kind: 'REPAIRS',
+            title: 'BUILDING REPAIRS',
+            icon: '🔧',
+            text: `${player.name} owes ৳${total} for building maintenance.`,
+            amountText: `-৳${total}`,
+            amountColor: '#f87171',
+            accent: '#ef4444'
+          });
+        }
+        const status = chargePlayer(room, player, total, null, 'END_TURN', 0, ev);
         if (status === 'PAID') finishActionPhase(room);
       } else {
         finishActionPhase(room);
@@ -418,12 +588,24 @@ function resolveLanding(room, player, diceSum, opts = {}) {
 
   if (['property', 'transport', 'utility'].includes(tile.type)) {
     if (tile.ownerSeat === null) {
-      setPhase(room, 'BUY_DECISION', TURN_TIMEOUT_MS);
+      setPhase(room, 'BUY_DECISION', getEffectiveTurnTimeout(room));
     } else if (tile.ownerSeat !== player.seat && !tile.mortgaged) {
       const owner = room.players.find(p => p.seat === tile.ownerSeat);
       const rent = calculateRent(room, tile, diceSum, isCardUtility);
-      addLog(room, `🏠 ${player.name} owes ৳${rent} rent to ${owner.name} for ${tile.name}.`);
-      const status = chargePlayer(room, player, rent, owner.seat, 'END_TURN');
+      const rentMsg = `${player.name} owes ৳${rent} rent to ${owner.name} for ${tile.name}.`;
+      addLog(room, `🏠 ${rentMsg}`);
+      if (ev) {
+        ev.outcomes.push({
+          kind: 'RENT',
+          title: `RENT — ${tile.name.toUpperCase()}`,
+          icon: '🏠',
+          text: rentMsg,
+          amountText: `-৳${rent}`,
+          amountColor: '#f87171',
+          accent: '#f59e0b'
+        });
+      }
+      const status = chargePlayer(room, player, rent, owner.seat, 'END_TURN', 0, ev);
       if (status === 'PAID') finishActionPhase(room);
     } else {
       finishActionPhase(room);
@@ -442,7 +624,7 @@ function startAuction(room, tileId) {
     highestBidderSeat: null,
     passedSeats: []
   };
-  addLog(room, `🔨 Auction started for ${room.board[tileId].name}! (Closes automatically when bidding stops)`);
+  addLog(room, `🔨 Auction started for ${room.board[tileId].name}!`);
 }
 
 function finishAuction(room, timedOut = false) {
@@ -487,21 +669,25 @@ function advanceTurn(room) {
     const nextIdx = (room.turnIndex + i) % total;
     if (!room.players[nextIdx].bankrupt) {
       room.turnIndex = nextIdx;
-      setPhase(room, 'ROLL', TURN_TIMEOUT_MS);
+      setPhase(room, 'ROLL', getEffectiveTurnTimeout(room));
       return;
     }
   }
 }
 
-function migrateHostIfNeeded(room) {
+function migrateHostIfNeeded(room, { immediate = false } = {}) {
   const host = room.players.find(p => p.seat === room.hostSeat);
-  if (!host || !host.connected) {
-    const nextConnected = room.players.find(p => p.connected && !p.bankrupt);
-    if (nextConnected) {
-      room.hostSeat = nextConnected.seat;
-      addLog(room, `👑 ${nextConnected.name} is now the room host.`);
-    }
+  if (host && host.connected) return false;
+  if (!immediate && host && host.disconnectedAt && (Date.now() - host.disconnectedAt < HOST_MIGRATE_GRACE_MS)) {
+    return false;
   }
+  const nextConnected = room.players.find(p => p.connected && !p.bankrupt);
+  if (nextConnected && nextConnected.seat !== room.hostSeat) {
+    room.hostSeat = nextConnected.seat;
+    addLog(room, `👑 ${nextConnected.name} is now the room host.`);
+    return true;
+  }
+  return false;
 }
 
 function reindexLobbyPlayers(room) {
@@ -513,7 +699,7 @@ function reindexLobbyPlayers(room) {
     const s = io.sockets.sockets.get(p.socketId);
     if (s && s.connected) {
       s.data.seat = i;
-      s.emit('joined', { roomCode: room.code, seat: i, secret: p.secret });
+      s.emit('joined', { roomCode: room.code, seat: i, secret: p.secret, uid: p.uid });
     }
   });
   if (!room.players.some(p => p.seat === room.hostSeat) && room.players.length > 0) {
@@ -522,11 +708,17 @@ function reindexLobbyPlayers(room) {
 }
 
 function sanitizeRoom(room) {
+  const now = Date.now();
+  const phaseRemainingMs = room.phaseDeadline ? Math.max(0, room.phaseDeadline - now) : null;
+  const tradeRemainingMs = room.trade && room.trade.expiresAt ? Math.max(0, room.trade.expiresAt - now) : null;
+
   return {
     code: room.code,
     hostSeat: room.hostSeat,
     started: room.started,
+    actionSeq: room.actionSeq,
     players: room.players.map(p => ({
+      uid: p.uid,
       seat: p.seat,
       name: p.name,
       token: p.token,
@@ -537,21 +729,30 @@ function sanitizeRoom(room) {
       jailTurns: p.jailTurns,
       bankrupt: p.bankrupt,
       connected: p.connected,
-      disconnectedAt: p.disconnectedAt
+      offlineMs: !p.connected && p.disconnectedAt ? Math.max(0, now - p.disconnectedAt) : 0
     })),
     board: room.board,
     turnIndex: room.turnIndex,
     phase: room.phase,
-    phaseDeadline: room.phaseDeadline,
+    phaseRemainingMs,
     dice: room.dice,
     lastCard: room.lastCard,
+    lastEvent: room.lastEvent,
     auction: room.auction,
     debt: room.debt ? {
       debtorSeat: room.debt.debtorSeat,
       creditorSeat: room.debt.creditorSeat,
       amount: room.debt.amount
     } : null,
-    trade: room.trade,
+    trade: room.trade ? {
+      fromSeat: room.trade.fromSeat,
+      toSeat: room.trade.toSeat,
+      offerCash: room.trade.offerCash,
+      offerTiles: room.trade.offerTiles,
+      requestCash: room.trade.requestCash,
+      requestTiles: room.trade.requestTiles,
+      remainingMs: tradeRemainingMs
+    } : null,
     logs: room.logs,
     winner: room.winner
   };
@@ -582,45 +783,101 @@ function leaveCurrentRoom(socket, { intentional = false } = {}) {
       return;
     }
     reindexLobbyPlayers(room);
-    migrateHostIfNeeded(room);
+    migrateHostIfNeeded(room, { immediate: true });
     addLog(room, `${player.name} left the lobby.`);
     io.to(prevCode).emit('roomUpdate', sanitizeRoom(room));
-  } else {
+    return;
+  }
+
+  if (intentional && room.started) {
     player.connected = false;
     player.disconnectedAt = Date.now();
-    migrateHostIfNeeded(room);
-    if (intentional) {
-      addLog(room, `${player.name} left the table.`);
+    if (!player.bankrupt && room.phase !== 'GAME_OVER') {
+      const creditorSeat = (room.phase === 'DEBT_RESOLUTION' && room.debt && room.debt.debtorSeat === player.seat)
+        ? room.debt.creditorSeat
+        : null;
+      executeBankruptcy(room, player, creditorSeat, `${player.name} forfeited and left the game`);
     }
+    migrateHostIfNeeded(room, { immediate: true });
     io.to(prevCode).emit('roomUpdate', sanitizeRoom(room));
+    return;
   }
+
+  // Unintentional disconnect: delay host migration until grace period
+  player.connected = false;
+  player.disconnectedAt = Date.now();
+  // If it's currently this player's non-debt turn and remaining time > 20s, cap it to 20s from disconnect
+  const current = room.players[room.turnIndex];
+  if (current && current.seat === player.seat && ['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase)) {
+    const fastDeadline = Date.now() + OFFLINE_TURN_TIMEOUT_MS;
+    if (!room.phaseDeadline || room.phaseDeadline > fastDeadline) {
+      room.phaseDeadline = fastDeadline;
+    }
+  }
+  io.to(prevCode).emit('roomUpdate', sanitizeRoom(room));
 }
 
-// 1-second authoritative turn & auction timer loop
+// 1-second authoritative loop: turn timers, offline skips, debt expiry, auction expiry, trade expiry, host grace migration
 setInterval(() => {
   const now = Date.now();
   Object.keys(rooms).forEach(code => {
     const room = rooms[code];
-    if (!room || !room.started || !room.phaseDeadline || now < room.phaseDeadline) return;
+    if (!room) return;
+    let changed = false;
 
     try {
-      const current = room.players[room.turnIndex];
-      if (room.phase === 'AUCTION') {
-        finishAuction(room, true);
-        io.to(code).emit('roomUpdate', sanitizeRoom(room));
-      } else if (room.phase === 'BUY_DECISION' && current) {
-        room.rolledDoubles = false;
-        room.doublesCount = 0;
-        addLog(room, `⏱️ ${current.name} timed out on buy decision — sending to auction.`);
-        startAuction(room, current.pos);
-        io.to(code).emit('roomUpdate', sanitizeRoom(room));
-      } else if (room.phase === 'END_TURN' && current) {
-        addLog(room, `⏱️ ${current.name}'s turn auto-ended.`);
-        advanceTurn(room);
-        io.to(code).emit('roomUpdate', sanitizeRoom(room));
-      } else if (room.phase === 'ROLL' && current) {
-        addLog(room, `⏱️ ${current.name} was AFK — skipping turn.`);
-        advanceTurn(room);
+      // 1. Delayed host migration after grace period
+      if (migrateHostIfNeeded(room, { immediate: false })) {
+        changed = true;
+      }
+
+      // 2. Trade 60s expiry
+      if (room.trade && room.trade.expiresAt && now >= room.trade.expiresAt) {
+        addLog(room, `⏱️ Trade offer expired.`);
+        room.trade = null;
+        changed = true;
+      }
+
+      // 3. Active game phase deadlines
+      if (room.started && room.phase !== 'GAME_OVER') {
+        const current = room.players[room.turnIndex];
+
+        if (room.phase === 'AUCTION' && room.phaseDeadline && now >= room.phaseDeadline) {
+          finishAuction(room, true);
+          changed = true;
+        } else if (room.phase === 'DEBT_RESOLUTION' && room.debt && room.phaseDeadline && now >= room.phaseDeadline) {
+          const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
+          const creditorSeat = room.debt.creditorSeat;
+          room.debt = null;
+          if (debtor && !debtor.bankrupt) {
+            executeBankruptcy(room, debtor, creditorSeat, `${debtor.name} ran out of time to settle debt`);
+          }
+          changed = true;
+        } else if (['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase) && current) {
+          const offlineExpired = !current.connected && current.disconnectedAt && (now - current.disconnectedAt >= OFFLINE_TURN_TIMEOUT_MS);
+          const deadlineExpired = room.phaseDeadline && now >= room.phaseDeadline;
+
+          if (deadlineExpired || offlineExpired) {
+            if (room.phase === 'BUY_DECISION') {
+              room.rolledDoubles = false;
+              room.doublesCount = 0;
+              addLog(room, `⏱️ ${current.name} ${!current.connected ? 'is offline' : 'timed out'} on buy decision — sending to auction.`);
+              startAuction(room, current.pos);
+              changed = true;
+            } else if (room.phase === 'END_TURN') {
+              addLog(room, `⏱️ ${current.name}'s turn auto-ended.`);
+              advanceTurn(room);
+              changed = true;
+            } else if (room.phase === 'ROLL') {
+              addLog(room, `⏱️ ${current.name} ${!current.connected ? 'is offline' : 'was AFK'} — skipping turn.`);
+              advanceTurn(room);
+              changed = true;
+            }
+          }
+        }
+      }
+
+      if (changed) {
         io.to(code).emit('roomUpdate', sanitizeRoom(room));
       }
     } catch (err) {
@@ -630,16 +887,19 @@ setInterval(() => {
   });
 }, 1000);
 
-// Periodic cleanup of stale rooms and rate-limit map
+// Periodic cleanup of idle/finished rooms (even if sockets remain open) and rate-limit map
 setInterval(() => {
   const now = Date.now();
   Object.keys(rooms).forEach(code => {
     const room = rooms[code];
     const idleMs = now - room.lastActivity;
     const allOffline = room.players.every(p => !p.connected);
-    if ((room.phase === 'GAME_OVER' && idleMs > 15 * 60 * 1000) ||
-        (allOffline && idleMs > 30 * 60 * 1000) ||
-        idleMs > 3 * 60 * 60 * 1000) {
+    const shouldDelete =
+      (room.phase === 'GAME_OVER' && idleMs > 15 * 60 * 1000) ||
+      (!room.started && idleMs > 30 * 60 * 1000) ||
+      (allOffline && idleMs > 20 * 60 * 1000) ||
+      (idleMs > 60 * 60 * 1000);
+    if (shouldDelete) {
       delete rooms[code];
     }
   });
@@ -657,6 +917,10 @@ function safeOn(socket, event, handler) {
       handler(...args);
     } catch (err) {
       console.error(`[Socket Error] event=${event} socket=${socket.id}`, err);
+      const lastArg = args[args.length - 1];
+      if (typeof lastArg === 'function') {
+        try { lastArg({ ok: false, error: 'Server error' }); } catch {}
+      }
       socket.emit('errorMsg', 'Action failed due to a server error. Please try again.');
       const code = socket.data?.roomCode;
       if (code && rooms[code]) {
@@ -704,10 +968,14 @@ io.on('connection', (socket) => {
     const ip = getClientIp(socket);
     const now = Date.now();
     const history = (createRateMap.get(ip) || []).filter(t => now - t < 60000);
-    if (history.length >= 6) {
+    if (history.length >= MAX_CREATES_PER_MIN) {
       return socket.emit('errorMsg', 'Too many rooms created. Wait a minute and try again.');
     }
-    if (Object.keys(rooms).length >= 500) {
+    const activeByIp = Object.values(rooms).filter(r => r.creatorIp === ip).length;
+    if (activeByIp >= MAX_ROOMS_PER_IP) {
+      return socket.emit('errorMsg', 'You already have too many active rooms open. Leave one first.');
+    }
+    if (Object.keys(rooms).length >= MAX_GLOBAL_ROOMS) {
       return socket.emit('errorMsg', 'Server room capacity reached. Try again shortly.');
     }
     history.push(now);
@@ -719,8 +987,10 @@ io.on('connection', (socket) => {
     const name = sanitizeName(data.name, 'Player 1');
     const code = generateRoomCode();
     const secret = crypto.randomBytes(24).toString('hex');
+    const uid = crypto.randomBytes(6).toString('hex');
 
     const player = {
+      uid,
       seat: 0,
       secret,
       socketId: socket.id,
@@ -738,8 +1008,11 @@ io.on('connection', (socket) => {
 
     rooms[code] = {
       code,
+      creatorIp: ip,
       hostSeat: 0,
       started: false,
+      actionSeq: 1,
+      eventSeq: 0,
       players: [player],
       board: createFreshBoard(),
       vaggoDeck: shuffledIndices(VAGGO_CARDS.length),
@@ -753,10 +1026,11 @@ io.on('connection', (socket) => {
       rolledDoubles: false,
       doublesCount: 0,
       lastCard: null,
+      lastEvent: null,
       auction: null,
       debt: null,
       trade: null,
-      logSeq: 0,
+      logSeq: 1,
       logs: [{ id: 1, msg: `Room ${code} created by ${player.name}.` }],
       winner: null,
       lastActivity: now
@@ -764,7 +1038,7 @@ io.on('connection', (socket) => {
 
     socket.join(code);
     socket.data = { roomCode: code, seat: 0 };
-    socket.emit('joined', { roomCode: code, seat: 0, secret });
+    socket.emit('joined', { roomCode: code, seat: 0, secret, uid });
     io.to(code).emit('roomUpdate', sanitizeRoom(rooms[code]));
   });
 
@@ -786,9 +1060,11 @@ io.on('connection', (socket) => {
 
     const seat = room.players.length;
     const secret = crypto.randomBytes(24).toString('hex');
+    const uid = crypto.randomBytes(6).toString('hex');
     const name = sanitizeName(data.name, `Player ${seat + 1}`);
 
     const player = {
+      uid,
       seat,
       secret,
       socketId: socket.id,
@@ -808,7 +1084,7 @@ io.on('connection', (socket) => {
     addLog(room, `${player.token} ${player.name} joined the lobby.`);
     socket.join(code);
     socket.data = { roomCode: code, seat };
-    socket.emit('joined', { roomCode: code, seat, secret });
+    socket.emit('joined', { roomCode: code, seat, secret, uid });
     io.to(code).emit('roomUpdate', sanitizeRoom(room));
   });
 
@@ -842,9 +1118,14 @@ io.on('connection', (socket) => {
     player.disconnectedAt = null;
     room.lastActivity = Date.now();
 
+    // Restore full turn deadline if they reconnected during their own non-debt turn
+    if (room.started && room.turnIndex === player.seat && ['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase)) {
+      room.phaseDeadline = Date.now() + TURN_TIMEOUT_MS;
+    }
+
     socket.join(code);
     socket.data = { roomCode: code, seat: player.seat };
-    socket.emit('joined', { roomCode: code, seat: player.seat, secret: player.secret });
+    socket.emit('joined', { roomCode: code, seat: player.seat, secret: player.secret, uid: player.uid });
     io.to(code).emit('roomUpdate', sanitizeRoom(room));
   });
 
@@ -854,18 +1135,20 @@ io.on('connection', (socket) => {
     if (cb) cb({ ok: true });
   });
 
+  // Uses stable player uid instead of shifting seat index so double-click can never kick an innocent player
   safeOn(socket, 'kickPlayer', (data = {}) => {
     if (!data || typeof data !== 'object') return;
     const room = rooms[socket.data?.roomCode];
     if (!room || room.started) return;
     if (socket.data.seat !== room.hostSeat) return;
-    const targetSeat = Number.isInteger(data.targetSeat) ? data.targetSeat : -1;
-    if (targetSeat === room.hostSeat) return;
 
-    const idx = room.players.findIndex(p => p.seat === targetSeat);
-    if (idx === -1) return;
+    const targetUid = typeof data.targetUid === 'string' ? data.targetUid : '';
+    if (!targetUid) return;
+
+    const idx = room.players.findIndex(p => p.uid === targetUid);
+    if (idx === -1 || room.players[idx].seat === room.hostSeat) return;
+
     const [removed] = room.players.splice(idx, 1);
-
     reindexLobbyPlayers(room);
 
     const kickedSock = io.sockets.sockets.get(removed.socketId);
@@ -900,14 +1183,67 @@ io.on('connection', (socket) => {
     reindexLobbyPlayers(room);
     room.started = true;
     room.turnIndex = 0;
+    room.lastEvent = null;
     setPhase(room, 'ROLL', TURN_TIMEOUT_MS);
     addLog(room, `🚀 Game started! Turn order shuffled — ${room.players[0].name} goes first.`);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'payJailFine', () => {
+  safeOn(socket, 'rematch', () => {
+    const room = rooms[socket.data?.roomCode];
+    if (!room || room.phase !== 'GAME_OVER') return;
+    if (socket.data.seat !== room.hostSeat) {
+      return socket.emit('errorMsg', 'Only the host can start a rematch.');
+    }
+
+    const activePlayers = room.players.filter(p => p.connected);
+    if (activePlayers.length < 2) {
+      return socket.emit('errorMsg', 'Need at least 2 connected players for a rematch.');
+    }
+
+    // Shuffle players and reset all state
+    for (let i = activePlayers.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(0, i + 1);
+      [activePlayers[i], activePlayers[j]] = [activePlayers[j], activePlayers[i]];
+    }
+
+    room.players = activePlayers.map((p) => ({
+      ...p,
+      cash: 1500,
+      pos: 0,
+      inJail: false,
+      jailTurns: 0,
+      bankrupt: false,
+      disconnectedAt: null
+    }));
+
+    reindexLobbyPlayers(room);
+    room.board = createFreshBoard();
+    room.vaggoDeck = shuffledIndices(VAGGO_CARDS.length);
+    room.vaggoIdx = 0;
+    room.samajikDeck = shuffledIndices(SAMAJIK_CARDS.length);
+    room.samajikIdx = 0;
+    room.turnIndex = 0;
+    room.dice = [1, 1];
+    room.rolledDoubles = false;
+    room.doublesCount = 0;
+    room.lastCard = null;
+    room.lastEvent = null;
+    room.auction = null;
+    room.debt = null;
+    room.trade = null;
+    room.winner = null;
+    room.started = true;
+    setPhase(room, 'ROLL', TURN_TIMEOUT_MS);
+    addLog(room, `🔄 Rematch started! ${room.players[0].name} goes first.`);
+    io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
+  });
+
+  safeOn(socket, 'payJailFine', (data = {}) => {
+    if (!data || typeof data !== 'object') data = {};
     const room = rooms[socket.data?.roomCode];
     if (!room || !room.started || room.phase !== 'ROLL') return;
+    if (Number.isInteger(data.expectedSeq) && data.expectedSeq !== room.actionSeq) return;
     const current = room.players[room.turnIndex];
     if (!current || current.seat !== socket.data.seat || !current.inJail) return;
     if (current.cash < 50) return socket.emit('errorMsg', 'Need ৳50 cash to pay bail.');
@@ -915,13 +1251,16 @@ io.on('connection', (socket) => {
     current.cash -= 50;
     current.inJail = false;
     current.jailTurns = 0;
+    room.actionSeq += 1;
     addLog(room, `🔓 ${current.name} paid ৳50 fine and escaped Airport Rd Jam!`);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'rollDice', () => {
+  safeOn(socket, 'rollDice', (data = {}) => {
+    if (!data || typeof data !== 'object') data = {};
     const room = rooms[socket.data?.roomCode];
     if (!room || !room.started || room.phase !== 'ROLL') return;
+    if (Number.isInteger(data.expectedSeq) && data.expectedSeq !== room.actionSeq) return;
     const current = room.players[room.turnIndex];
     if (!current || current.seat !== socket.data.seat || current.bankrupt) return;
 
@@ -931,6 +1270,8 @@ io.on('connection', (socket) => {
     const isDoubles = d1 === d2;
     room.dice = [d1, d2];
 
+    const ev = createEventBuilder(room, current, { rolled: true, dice: [d1, d2], isDoubles });
+
     if (current.inJail) {
       if (isDoubles) {
         current.inJail = false;
@@ -938,24 +1279,53 @@ io.on('connection', (socket) => {
         room.rolledDoubles = false;
         room.doublesCount = 0;
         addLog(room, `🎲 ${current.name} rolled doubles (${d1}+${d2}) and escaped Jail!`);
+        ev.outcomes.push({
+          kind: 'JAIL_ESCAPE',
+          title: 'ESCAPED TRAFFIC JAM!',
+          icon: '🔓',
+          text: `${current.name} rolled doubles (${d1}+${d2}) and escaped Airport Rd Jam!`,
+          accent: '#10b981'
+        });
+        const oldPos = current.pos;
         current.pos = (current.pos + sum) % 40;
-        resolveLanding(room, current, sum);
+        ev.moveLegs.push({ from: oldPos, to: current.pos, mode: 'forward' });
+        resolveLanding(room, current, sum, { ev });
       } else {
         current.jailTurns += 1;
         if (current.jailTurns >= 3) {
           addLog(room, `⏳ ${current.name} failed 3rd roll and owes mandatory ৳50 bail.`);
-          const status = chargePlayer(room, current, 50, null, 'JAIL_RELEASE_MOVE', sum);
+          ev.outcomes.push({
+            kind: 'JAIL_BAIL',
+            title: 'MANDATORY BAIL',
+            icon: '🔓',
+            text: `${current.name} failed 3rd jail roll and must pay ৳50 bail.`,
+            amountText: '-৳50',
+            amountColor: '#f87171',
+            accent: '#f59e0b'
+          });
+          const status = chargePlayer(room, current, 50, null, 'JAIL_RELEASE_MOVE', sum, ev);
           if (status === 'PAID') {
             current.inJail = false;
             current.jailTurns = 0;
+            const oldPos = current.pos;
             current.pos = (current.pos + sum) % 40;
-            resolveLanding(room, current, sum);
+            ev.moveLegs.push({ from: oldPos, to: current.pos, mode: 'forward' });
+            resolveLanding(room, current, sum, { ev });
           }
         } else {
-          addLog(room, `🚦 ${current.name} rolled ${d1}+${d2} and stays in Airport Rd Jam (${current.jailTurns}/3).`);
-          setPhase(room, 'END_TURN', TURN_TIMEOUT_MS);
+          const msg = `${current.name} rolled ${d1}+${d2} and stays in Airport Rd Jam (${current.jailTurns}/3).`;
+          addLog(room, `🚦 ${msg}`);
+          ev.outcomes.push({
+            kind: 'JAIL_STAY',
+            title: 'STUCK IN TRAFFIC JAM',
+            icon: '🚦',
+            text: msg,
+            accent: '#ef4444'
+          });
+          setPhase(room, 'END_TURN', getEffectiveTurnTimeout(room));
         }
       }
+      finalizeEvent(room, ev, current);
       io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
       return;
     }
@@ -964,8 +1334,10 @@ io.on('connection', (socket) => {
       room.doublesCount += 1;
       room.rolledDoubles = true;
       if (room.doublesCount >= 3) {
-        addLog(room, `🚨 ${current.name} rolled 3 doubles in a row! Sent to Jail.`);
-        sendToJail(room, current);
+        const msg = `${current.name} rolled 3 doubles in a row! Sent to Airport Rd Jam.`;
+        addLog(room, `🚨 ${msg}`);
+        sendToJail(room, current, ev, msg);
+        finalizeEvent(room, ev, current);
         io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
         return;
       }
@@ -976,27 +1348,42 @@ io.on('connection', (socket) => {
 
     const oldPos = current.pos;
     current.pos = (current.pos + sum) % 40;
+    ev.moveLegs.push({ from: oldPos, to: current.pos, mode: 'forward' });
     addLog(room, `🎲 ${current.name} rolled ${d1} + ${d2} = ${sum} → ${room.board[current.pos].name}`);
 
     if (current.pos < oldPos) {
       current.cash += 200;
       addLog(room, `💰 ${current.name} passed Padma Bridge GO and collected ৳200.`);
+      if (current.pos !== 0) {
+        ev.outcomes.push({
+          kind: 'GO_PASS',
+          title: 'PASSED PADMA BRIDGE GO',
+          icon: '💰',
+          text: `${current.name} passed GO and collected ৳200!`,
+          amountText: '+৳200',
+          amountColor: '#4ade80',
+          accent: '#10b981'
+        });
+      }
     }
 
-    resolveLanding(room, current, sum);
+    resolveLanding(room, current, sum, { ev });
+    finalizeEvent(room, ev, current);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'buyProperty', () => {
+  safeOn(socket, 'buyProperty', (data = {}) => {
+    if (!data || typeof data !== 'object') data = {};
     const room = rooms[socket.data?.roomCode];
     if (!room || room.phase !== 'BUY_DECISION') return;
+    if (Number.isInteger(data.expectedSeq) && data.expectedSeq !== room.actionSeq) return;
     const current = room.players[room.turnIndex];
     if (!current || current.seat !== socket.data.seat) return;
 
     const tile = room.board[current.pos];
     if (!tile || tile.ownerSeat !== null) return;
     if (current.cash < tile.price) {
-      return socket.emit('errorMsg', `Need ৳${tile.price} cash. Mortgage/trade first or send to auction.`);
+      return socket.emit('errorMsg', `Need ৳${tile.price} cash. Mortgage first or send to auction.`);
     }
 
     current.cash -= tile.price;
@@ -1006,9 +1393,11 @@ io.on('connection', (socket) => {
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'declineProperty', () => {
+  safeOn(socket, 'declineProperty', (data = {}) => {
+    if (!data || typeof data !== 'object') data = {};
     const room = rooms[socket.data?.roomCode];
     if (!room || room.phase !== 'BUY_DECISION') return;
+    if (Number.isInteger(data.expectedSeq) && data.expectedSeq !== room.actionSeq) return;
     const current = room.players[room.turnIndex];
     if (!current || current.seat !== socket.data.seat) return;
 
@@ -1036,6 +1425,7 @@ io.on('connection', (socket) => {
     room.auction.highestBid = amount;
     room.auction.highestBidderSeat = bidder.seat;
     room.phaseDeadline = Date.now() + AUCTION_BID_RESET_MS;
+    room.actionSeq += 1;
     addLog(room, `🙋 ${bidder.name} bid ৳${amount} for ${room.board[room.auction.tileId].name}!`);
     checkAuctionComplete(room);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
@@ -1051,6 +1441,7 @@ io.on('connection', (socket) => {
     }
     if (!room.auction.passedSeats.includes(bidder.seat)) {
       room.auction.passedSeats.push(bidder.seat);
+      room.actionSeq += 1;
       addLog(room, `${bidder.name} passed on the auction.`);
     }
     checkAuctionComplete(room);
@@ -1084,6 +1475,7 @@ io.on('connection', (socket) => {
 
     player.cash -= tile.houseCost;
     tile.houses += 1;
+    room.actionSeq += 1;
     const label = tile.houses === 5 ? 'a Luxury Hotel 🏨' : `Apartment #${tile.houses} 🏠`;
     addLog(room, `🏗️ ${player.name} built ${label} on ${tile.name} (-৳${tile.houseCost}).`);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
@@ -1110,10 +1502,12 @@ io.on('connection', (socket) => {
     const refund = Math.floor(tile.houseCost / 2);
     tile.houses -= 1;
     player.cash += refund;
+    room.actionSeq += 1;
     addLog(room, `🏚️ ${player.name} sold a building on ${tile.name} (+৳${refund}).`);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
+  // Idempotent mortgage toggle: expects target state so double-clicking never costs 5%
   safeOn(socket, 'toggleMortgage', (data = {}) => {
     if (!data || typeof data !== 'object') return;
     const room = rooms[socket.data?.roomCode];
@@ -1126,6 +1520,10 @@ io.on('connection', (socket) => {
     const tile = room.board[tileId];
     if (!tile || tile.ownerSeat !== player.seat) return;
 
+    if (typeof data.expectMortgaged === 'boolean' && tile.mortgaged !== data.expectMortgaged) {
+      return; // Stale duplicate click
+    }
+
     if (!tile.mortgaged) {
       if (tile.houses > 0) {
         return socket.emit('errorMsg', 'Sell buildings on this property before mortgaging.');
@@ -1136,20 +1534,24 @@ io.on('connection', (socket) => {
       const val = Math.floor(tile.price / 2);
       tile.mortgaged = true;
       player.cash += val;
+      room.actionSeq += 1;
       addLog(room, `🏦 ${player.name} mortgaged ${tile.name} for +৳${val}.`);
     } else {
       const cost = Math.ceil(tile.price * 0.55);
       if (player.cash < cost) return socket.emit('errorMsg', `Need ৳${cost} to unmortgage.`);
       tile.mortgaged = false;
       player.cash -= cost;
+      room.actionSeq += 1;
       addLog(room, `🏦 ${player.name} unmortgaged ${tile.name} for -৳${cost}.`);
     }
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'payDebt', () => {
+  safeOn(socket, 'payDebt', (data = {}) => {
+    if (!data || typeof data !== 'object') data = {};
     const room = rooms[socket.data?.roomCode];
     if (!room || room.phase !== 'DEBT_RESOLUTION' || !room.debt) return;
+    if (Number.isInteger(data.expectedSeq) && data.expectedSeq !== room.actionSeq) return;
     if (socket.data.seat !== room.debt.debtorSeat) return;
 
     const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
@@ -1168,19 +1570,25 @@ io.on('connection', (socket) => {
     addLog(room, `✅ ${debtor.name} settled the ৳${amount} debt!`);
 
     if (resumePhase === 'JAIL_RELEASE_MOVE' && pendingJailMove > 0) {
+      const ev = createEventBuilder(room, debtor, { rolled: false });
       debtor.inJail = false;
       debtor.jailTurns = 0;
+      const oldPos = debtor.pos;
       debtor.pos = (debtor.pos + pendingJailMove) % 40;
-      resolveLanding(room, debtor, pendingJailMove);
+      ev.moveLegs.push({ from: oldPos, to: debtor.pos, mode: 'forward' });
+      resolveLanding(room, debtor, pendingJailMove, { ev });
+      finalizeEvent(room, ev, debtor);
     } else {
       finishActionPhase(room);
     }
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'declareBankruptcy', () => {
+  safeOn(socket, 'declareBankruptcy', (data = {}) => {
+    if (!data || typeof data !== 'object') data = {};
     const room = rooms[socket.data?.roomCode];
     if (!room || room.phase !== 'DEBT_RESOLUTION' || !room.debt) return;
+    if (Number.isInteger(data.expectedSeq) && data.expectedSeq !== room.actionSeq) return;
     if (socket.data.seat !== room.debt.debtorSeat) return;
 
     const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
@@ -1190,24 +1598,32 @@ io.on('connection', (socket) => {
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'proposeTrade', (data = {}) => {
-    if (!data || typeof data !== 'object') return;
+  // Trades only allowed during ROLL and END_TURN (never blocking BUY_DECISION) + 60s expiry + ack callback
+  safeOn(socket, 'proposeTrade', (data = {}, ack) => {
+    const reply = (ok, error) => {
+      if (typeof ack === 'function') ack({ ok, error });
+      if (!ok && error) socket.emit('errorMsg', error);
+    };
+    if (!data || typeof data !== 'object') return reply(false, 'Invalid trade payload.');
     const room = rooms[socket.data?.roomCode];
-    if (!room || !room.started || !['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase)) return;
-    if (room.trade) return socket.emit('errorMsg', 'Another trade proposal is already pending.');
+    if (!room || !room.started || !['ROLL', 'END_TURN'].includes(room.phase)) {
+      return reply(false, 'Trades can only be proposed during Roll or End Turn phases.');
+    }
+    if (room.trade) return reply(false, 'Another trade proposal is already pending.');
 
     const fromSeat = socket.data.seat;
     const toSeat = Number.isInteger(data.toSeat) ? data.toSeat : -1;
-    if (fromSeat === toSeat) return;
+    if (fromSeat === toSeat) return reply(false, 'Select another player.');
 
     const fromP = room.players.find(p => p.seat === fromSeat && !p.bankrupt);
     const toP = room.players.find(p => p.seat === toSeat && !p.bankrupt);
-    if (!fromP || !toP) return;
+    if (!fromP || !toP) return reply(false, 'Player not available.');
+    if (!toP.connected) return reply(false, `${toP.name} is currently offline.`);
 
     const offerCash = Number.isInteger(data.offerCash) && data.offerCash >= 0 ? data.offerCash : 0;
     const requestCash = Number.isInteger(data.requestCash) && data.requestCash >= 0 ? data.requestCash : 0;
     if (offerCash > fromP.cash || requestCash > toP.cash) {
-      return socket.emit('errorMsg', 'Cash amount exceeds available balance.');
+      return reply(false, 'Cash amount exceeds available balance.');
     }
 
     const offerTiles = Array.isArray(data.offerTiles)
@@ -1219,15 +1635,25 @@ io.on('connection', (socket) => {
 
     if (!offerTiles.every(id => isTileTradable(room, id, fromSeat)) ||
         !requestTiles.every(id => isTileTradable(room, id, toSeat))) {
-      return socket.emit('errorMsg', 'Traded properties must be owned and have zero buildings in their color group.');
+      return reply(false, 'Traded properties must be owned and have zero buildings in their color group.');
     }
 
     if (offerCash === 0 && requestCash === 0 && offerTiles.length === 0 && requestTiles.length === 0) {
-      return socket.emit('errorMsg', 'Select cash or properties to trade.');
+      return reply(false, 'Select cash or properties to trade.');
     }
 
-    room.trade = { fromSeat, toSeat, offerCash, offerTiles, requestCash, requestTiles };
-    addLog(room, `🤝 ${fromP.name} sent a trade offer to ${toP.name}.`);
+    room.trade = {
+      fromSeat,
+      toSeat,
+      offerCash,
+      offerTiles,
+      requestCash,
+      requestTiles,
+      expiresAt: Date.now() + TRADE_TIMEOUT_MS
+    };
+    room.actionSeq += 1;
+    addLog(room, `🤝 ${fromP.name} sent a trade offer to ${toP.name} (60s to respond).`);
+    reply(true);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
@@ -1235,10 +1661,10 @@ io.on('connection', (socket) => {
     if (!data || typeof data !== 'object') return;
     const room = rooms[socket.data?.roomCode];
     if (!room || !room.trade) return;
-    if (!room.started || !['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase)) {
+    if (!room.started || !['ROLL', 'END_TURN'].includes(room.phase)) {
       room.trade = null;
       io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
-      return socket.emit('errorMsg', 'Trades cannot be completed during auctions, debt resolution, or game over.');
+      return socket.emit('errorMsg', 'Trades cannot be completed right now.');
     }
     if (socket.data.seat !== room.trade.toSeat) return;
 
@@ -1246,6 +1672,7 @@ io.on('connection', (socket) => {
     const fromP = room.players.find(p => p.seat === fromSeat && !p.bankrupt);
     const toP = room.players.find(p => p.seat === toSeat && !p.bankrupt);
     room.trade = null;
+    room.actionSeq += 1;
 
     if (!data.accept || !fromP || !toP) {
       addLog(room, `❌ ${toP ? toP.name : 'Player'} declined the trade offer.`);
@@ -1279,6 +1706,7 @@ io.on('connection', (socket) => {
     if (!room || !room.trade) return;
     if (socket.data.seat !== room.trade.fromSeat) return;
     room.trade = null;
+    room.actionSeq += 1;
     addLog(room, `Trade offer cancelled.`);
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
@@ -1291,15 +1719,15 @@ io.on('connection', (socket) => {
       return socket.emit('errorMsg', 'Auctions close automatically when the countdown finishes.');
     }
     if (room.phase === 'DEBT_RESOLUTION') {
-      return socket.emit('errorMsg', 'Cannot skip during debt resolution — wait for the player to reconnect.');
+      return socket.emit('errorMsg', 'Debt resolution has an automatic 2-minute countdown.');
     }
 
     const current = room.players[room.turnIndex];
     if (!current || current.connected) return;
 
     const offlineMs = Date.now() - (current.disconnectedAt || 0);
-    if (offlineMs < DISCONNECT_GRACE_MS) {
-      return socket.emit('errorMsg', `Wait ${Math.ceil((DISCONNECT_GRACE_MS - offlineMs) / 1000)}s before skipping disconnected player.`);
+    if (offlineMs < OFFLINE_TURN_TIMEOUT_MS) {
+      return socket.emit('errorMsg', `Wait ${Math.ceil((OFFLINE_TURN_TIMEOUT_MS - offlineMs) / 1000)}s before skipping offline player.`);
     }
 
     if (room.phase === 'BUY_DECISION') {
@@ -1308,15 +1736,17 @@ io.on('connection', (socket) => {
       addLog(room, `⏭️ Offline player ${current.name} skipped on purchase — starting auction.`);
       startAuction(room, current.pos);
     } else {
-      addLog(room, `⏭️ Skipped disconnected player ${current.name}'s turn.`);
+      addLog(room, `⏭️ Skipped offline player ${current.name}'s turn.`);
       advanceTurn(room);
     }
     io.to(room.code).emit('roomUpdate', sanitizeRoom(room));
   });
 
-  safeOn(socket, 'endTurn', () => {
+  safeOn(socket, 'endTurn', (data = {}) => {
+    if (!data || typeof data !== 'object') data = {};
     const room = rooms[socket.data?.roomCode];
     if (!room || room.phase !== 'END_TURN') return;
+    if (Number.isInteger(data.expectedSeq) && data.expectedSeq !== room.actionSeq) return;
     const current = room.players[room.turnIndex];
     if (!current || current.seat !== socket.data.seat) return;
 
@@ -1325,16 +1755,7 @@ io.on('connection', (socket) => {
   });
 
   safeOn(socket, 'disconnect', () => {
-    const { roomCode, seat } = socket.data || {};
-    const room = rooms[roomCode];
-    if (!room) return;
-    const player = room.players.find(p => p.seat === seat);
-    if (player && player.socketId === socket.id) {
-      player.connected = false;
-      player.disconnectedAt = Date.now();
-      migrateHostIfNeeded(room);
-      io.to(roomCode).emit('roomUpdate', sanitizeRoom(room));
-    }
+    leaveCurrentRoom(socket, { intentional: false });
   });
 });
 
