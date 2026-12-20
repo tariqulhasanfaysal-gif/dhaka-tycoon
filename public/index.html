@@ -723,6 +723,84 @@
       color: #ffffff;
     }
 
+
+    /* DEBT LIQUIDATION & CARD REVEAL ENHANCEMENTS */
+    .card-reveal-box {
+      width: 100%;
+      background: rgba(8, 22, 24, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.45;
+      color: #ffffff;
+    }
+    .debt-progress-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .debt-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fecaca;
+    }
+    .debt-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .debt-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b 0%, #10b981 100%);
+      transition: width 0.25s ease;
+    }
+    .debt-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .debt-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(8, 22, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .debt-item-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .debt-swatch {
+      width: 10px;
+      height: 18px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid #111;
+    }
+    .btn-tab-active {
+      outline: 2px solid #ffffff;
+      filter: brightness(1.12);
+    }
+
     /* Classic White Title Deed inside FOR SALE Popup */
     .deed-card {
       width: 100%;
@@ -1244,6 +1322,7 @@
   let lastAnimatedEventId = 0;
   let visualPos = {};
   let activeOutcomeEvent = null; // Holds structured lastEvent until player presses Continue
+  let debtTab = 'menu'; // 'menu' | 'mortgage' | 'sell'
 
   // Double-click guard
   const actionCooldowns = {};
@@ -1360,6 +1439,7 @@
     isAnimatingTurn = false;
     lastAnimatedEventId = 0;
     activeOutcomeEvent = null;
+    debtTab = 'menu';
     localPhaseDeadline = null;
     localTradeDeadline = null;
     currentRoom = null;
@@ -1437,7 +1517,7 @@
       isAnimatingTurn = false;
       document.getElementById('diceStage')?.classList.add('hidden');
       currentRoom.players.forEach(p => { visualPos[p.seat] = p.pos; });
-      if (currentRoom.lastEvent && currentRoom.lastEvent.outcomes && currentRoom.lastEvent.outcomes.length > 0) {
+      if (currentRoom.phase !== 'CARD_REVEAL' && currentRoom.lastEvent && currentRoom.lastEvent.outcomes && currentRoom.lastEvent.outcomes.length > 0) {
         activeOutcomeEvent = currentRoom.lastEvent;
       }
       renderStaticBoardAndSidebar(currentRoom, { hideCenterPopup: false });
@@ -1736,9 +1816,20 @@
       return;
     }
 
-    // Clear stale outcome popups if the turn moved on to a different player or entered Auction/Game Over
+    // Reset inline debt tab & show green toast when debt is auto-settled
+    if (room.phase !== 'DEBT_RESOLUTION') {
+      if (prev && prev.phase === 'DEBT_RESOLUTION' && prev.debt) {
+        const prevDebtor = room.players.find(p => p.seat === prev.debt.debtorSeat);
+        if (prevDebtor && !prevDebtor.bankrupt) {
+          showToast(`✅ ${prevDebtor.name} raised enough funds — ৳${prev.debt.amount} debt paid automatically!`, false);
+        }
+      }
+      debtTab = 'menu';
+    }
+
+    // Clear stale outcome popups if the turn moved on or entered Card Reveal/Auction/Game Over
     if (activeOutcomeEvent && (
-      ['AUCTION', 'GAME_OVER'].includes(room.phase) ||
+      ['CARD_REVEAL', 'AUCTION', 'GAME_OVER'].includes(room.phase) ||
       (prev && prev.turnIndex !== room.turnIndex)
     )) {
       activeOutcomeEvent = null;
@@ -1759,7 +1850,7 @@
         isAnimatingTurn = false;
         document.getElementById('diceStage')?.classList.add('hidden');
         room.players.forEach(p => { visualPos[p.seat] = p.pos; });
-        if (ev.outcomes && ev.outcomes.length > 0 && !['AUCTION', 'GAME_OVER'].includes(room.phase)) {
+        if (ev.outcomes && ev.outcomes.length > 0 && !['CARD_REVEAL', 'AUCTION', 'GAME_OVER'].includes(room.phase)) {
           activeOutcomeEvent = ev;
         }
         renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
@@ -1793,7 +1884,7 @@
       currentRoom.players.forEach(p => { visualPos[p.seat] = p.pos; });
       isAnimatingTurn = false;
 
-      if (ev.outcomes && ev.outcomes.length > 0 && !['AUCTION', 'GAME_OVER'].includes(currentRoom.phase)) {
+      if (ev.outcomes && ev.outcomes.length > 0 && !['CARD_REVEAL', 'AUCTION', 'GAME_OVER'].includes(currentRoom.phase)) {
         activeOutcomeEvent = ev;
       }
 
@@ -1906,6 +1997,20 @@
     if (currentRoom && !isAnimatingTurn) {
       renderStaticBoardAndSidebar(currentRoom, { hideCenterPopup: false });
       renderAllPopups(currentRoom);
+    }
+  }
+
+  function setDebtTab(tab) {
+    debtTab = (debtTab === tab) ? 'menu' : tab;
+    if (currentRoom && !isAnimatingTurn) {
+      renderAllPopups(currentRoom);
+    }
+  }
+
+  function confirmBankrupt() {
+    if (!currentRoom || currentRoom.phase !== 'DEBT_RESOLUTION') return;
+    if (window.confirm('Declare bankruptcy? You will be eliminated and your assets will be transferred.')) {
+      emitTurnAction('declareBankruptcy');
     }
   }
 
@@ -2129,7 +2234,7 @@
     const rd0 = document.getElementById('restDie0');
     const rd1 = document.getElementById('restDie1');
     const tray = document.getElementById('restingDiceTray');
-    const hasRolledThisMatch = Boolean(room.lastEvent && room.lastEvent.rolled);
+    const hasRolledThisMatch = Boolean(room.lastEvent);
     if (tray) tray.classList.toggle('hidden', !hasRolledThisMatch);
     if (rd0 && rd1 && hasRolledThisMatch) {
       rd0.innerHTML = renderDieFaceHtml(room.dice[0]);
@@ -2195,7 +2300,7 @@
 
     const showSkip = Boolean(
       activePlayer && activePlayer.seat !== mySeat && !activePlayer.connected &&
-      ['ROLL', 'BUY_DECISION', 'END_TURN'].includes(room.phase)
+      ['ROLL', 'CARD_REVEAL', 'BUY_DECISION', 'END_TURN'].includes(room.phase)
     );
     document.getElementById('skipOfflineBtn').classList.toggle('hidden', !showSkip);
     document.getElementById('roomCodeBadge').textContent = `ROOM ${room.code}`;
@@ -2329,6 +2434,43 @@
       `;
     }
 
+    // 2.5. CARD REVEAL (Vaggo / Samajik shown BEFORE card movement or cash effect!)
+    if (room.phase === 'CARD_REVEAL' && room.pendingCard) {
+      const pc = room.pendingCard;
+      const actor = room.players.find(p => p.seat === pc.actorSeat) || activePlayer;
+      const isCardActor = pc.actorSeat === mySeat;
+      const isVaggo = pc.type === 'vaggo';
+      const accent = isVaggo ? '#f97316' : '#3b82f6';
+      const icon = isVaggo ? '❓' : '🎁';
+
+      return `
+        <div class="center-popup" style="border-color:${accent};">
+          <div class="cp-head">
+            <div class="cp-head-row">
+              <div class="cp-title" style="color:${accent};">${icon} ${esc(pc.deck.toUpperCase())} CARD</div>
+              <span class="timer-pill" id="popupTimerPill">⏱ ${secLeft ?? '--'}s</span>
+            </div>
+          </div>
+          <div class="cp-body">
+            ${actor ? `
+              <div class="outcome-actor-pill">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid ${actor.color};">
+                  ${renderTokenIcon(actor.token, 13)}
+                </span>
+                <span>${esc(actor.name)}</span>
+              </div>
+            ` : ''}
+            <div class="card-reveal-box" style="border-color:${accent};">${formatLogHtml(pc.text)}</div>
+          </div>
+          <div class="cp-footer">
+            ${isCardActor
+              ? `<button class="btn btn-primary" style="padding:11px;" onclick="emitTurnAction('resolveCard')">CONTINUE</button>`
+              : `<div style="font-size:12px;color:var(--muted);text-align:center;">Waiting for ${esc(actor?.name || 'player')} to press Continue...</div>`}
+          </div>
+        </div>
+      `;
+    }
+
     // 3. MANDATORY "CONTINUE" OUTCOME / CARD POPUP (Shows ALL outcomes together — no masking, sticky Continue button)
     if (activeOutcomeEvent && activeOutcomeEvent.outcomes && activeOutcomeEvent.outcomes.length > 0) {
       const ev = activeOutcomeEvent;
@@ -2368,29 +2510,108 @@
       `;
     }
 
-    // 4. DEBT RESOLUTION (With 2-minute countdown in header)
+    // 4. DEBT RESOLUTION (Mortgage + Sell Buildings + Bankrupt, auto-pays once cash >= debt!)
     if (room.phase === 'DEBT_RESOLUTION' && room.debt) {
       const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
       const isDebtor = debtor && debtor.seat === mySeat;
+      const shortfall = Math.max(0, room.debt.amount - debtor.cash);
+      const pct = Math.min(100, Math.round((debtor.cash / Math.max(1, room.debt.amount)) * 100));
+
+      let listHtml = '';
+      let mortgageable = [];
+      let sellable = [];
+
+      if (isDebtor) {
+        mortgageable = room.board.filter(t => {
+          if (t.ownerSeat !== mySeat || t.mortgaged || t.houses > 0) return false;
+          if (t.group && room.board.some(g => g.group === t.group && g.houses > 0)) return false;
+          return true;
+        });
+
+        sellable = room.board.filter(t => {
+          if (t.ownerSeat !== mySeat || t.type !== 'property' || t.houses <= 0) return false;
+          const maxH = Math.max(...room.board.filter(g => g.group === t.group).map(g => g.houses));
+          return t.houses >= maxH;
+        });
+
+        // Auto-switch if current tab ran out of items
+        if (debtTab === 'mortgage' && mortgageable.length === 0) {
+          debtTab = sellable.length > 0 ? 'sell' : 'menu';
+        } else if (debtTab === 'sell' && sellable.length === 0) {
+          debtTab = mortgageable.length > 0 ? 'mortgage' : 'menu';
+        }
+
+        if (debtTab === 'mortgage') {
+          listHtml = `
+            <div class="debt-list">
+              ${mortgageable.map(t => {
+                const val = Math.floor(t.price / 2);
+                const swColor = GROUP_COLORS[t.group] || '#475569';
+                return `
+                  <div class="debt-item-row">
+                    <div class="debt-item-info">
+                      <span class="debt-swatch" style="background:${swColor};"></span>
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.name)}</span>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="emitOnce('toggleMortgage',{tileId:${t.id},expectMortgaged:false})">+৳${val}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (debtTab === 'sell') {
+          listHtml = `
+            <div class="debt-list">
+              ${sellable.map(t => {
+                const refund = Math.floor(t.houseCost / 2);
+                const swColor = GROUP_COLORS[t.group] || '#475569';
+                const bTag = t.houses === 5 ? '🏨' : '🏠'.repeat(t.houses);
+                return `
+                  <div class="debt-item-row">
+                    <div class="debt-item-info">
+                      <span class="debt-swatch" style="background:${swColor};"></span>
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.name)} ${bTag}</span>
+                    </div>
+                    <button class="btn btn-gold btn-sm" onclick="emitOnce('sellHouse',{tileId:${t.id}})">+৳${refund}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+      }
+
       return `
         <div class="center-popup" style="border-color:#fca5a5;">
           <div class="cp-head" style="background:#450a0a;">
             <div class="cp-head-row">
-              <div class="cp-title" style="color:#fca5a5;">⚠️ DEBT DUE</div>
+              <div class="cp-title" style="color:#fca5a5;">⚠️ OUT OF CASH — DEBT DUE</div>
               <span class="timer-pill" id="popupTimerPill">⏱ ${secLeft ?? '--'}s</span>
             </div>
             <div class="cp-price">৳${room.debt.amount}</div>
           </div>
           <div class="cp-body">
-            <div style="font-size:12.5px;"><strong>${esc(debtor.name)}</strong> has ৳${debtor.cash}. Tap owned properties to sell buildings or mortgage!</div>
+            <div class="debt-progress-wrap">
+              <div class="debt-progress-meta">
+                <span>Cash: ৳${debtor.cash}</span>
+                <span>Need ৳${shortfall} more</span>
+              </div>
+              <div class="debt-progress-track">
+                <div class="debt-progress-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+            ${isDebtor
+              ? `<div style="font-size:11.5px;color:#d1fae5;">Raise ৳${shortfall} via Mortgage or Sell Buildings — pays automatically once collected!</div>${listHtml}`
+              : `<div style="font-size:12px;color:var(--muted);">Waiting for <strong>${esc(debtor.name)}</strong> to raise ৳${shortfall} more...</div>`}
           </div>
           <div class="cp-footer">
             ${isDebtor ? `
               <div class="cp-btn-row">
-                <button class="btn btn-primary" ${debtor.cash < room.debt.amount ? 'disabled' : ''} onclick="emitTurnAction('payDebt')">PAY ৳${room.debt.amount}</button>
-                <button class="btn btn-danger" onclick="emitTurnAction('declareBankruptcy')">BANKRUPT</button>
+                <button class="btn btn-secondary ${debtTab === 'mortgage' ? 'btn-tab-active' : ''}" ${mortgageable.length === 0 ? 'disabled' : ''} onclick="setDebtTab('mortgage')">🏦 Mortgage (${mortgageable.length})</button>
+                <button class="btn btn-gold ${debtTab === 'sell' ? 'btn-tab-active' : ''}" ${sellable.length === 0 ? 'disabled' : ''} onclick="setDebtTab('sell')">🏚️ Sell (${sellable.length})</button>
               </div>
-            ` : `<div style="font-size:11.5px;color:var(--muted);text-align:center;">Waiting for ${esc(debtor.name)} to settle debt...</div>`}
+              <button class="btn btn-danger" onclick="confirmBankrupt()">💀 DECLARE BANKRUPTCY</button>
+            ` : `<div style="font-size:11.5px;color:var(--muted);text-align:center;">Debt settles automatically when ${esc(debtor.name)} has ৳${room.debt.amount}.</div>`}
           </div>
         </div>
       `;
@@ -2590,7 +2811,7 @@
 
     if (isMyProperty) {
       const canManageNow =
-        !['GAME_OVER', 'AUCTION'].includes(currentRoom.phase) &&
+        !['GAME_OVER', 'AUCTION', 'CARD_REVEAL'].includes(currentRoom.phase) &&
         !(currentRoom.phase === 'DEBT_RESOLUTION' && currentRoom.debt?.debtorSeat !== mySeat);
 
       if (!canManageNow) {
@@ -2602,7 +2823,7 @@
         const minH = groupTiles.length ? Math.min(...groupTiles.map(t => t.houses)) : 0;
         const maxH = groupTiles.length ? Math.max(...groupTiles.map(t => t.houses)) : 0;
 
-        if (tile.type === 'property' && !tile.mortgaged && tile.houses < 5) {
+        if (tile.type === 'property' && !tile.mortgaged && tile.houses < 5 && currentRoom.phase !== 'DEBT_RESOLUTION') {
           const canBuild = ownsFullUnmortgaged && tile.houses <= minH && owner.cash >= tile.houseCost;
           const reason = !ownsFullUnmortgaged
             ? 'Own all unmortgaged tiles in this color group to build'
@@ -2624,7 +2845,7 @@
         if (tile.houses === 0) {
           const unmortCost = Math.ceil(tile.price * 0.55);
           const canToggle = tile.mortgaged
-            ? owner.cash >= unmortCost
+            ? (currentRoom.phase !== 'DEBT_RESOLUTION' && owner.cash >= unmortCost)
             : !groupHasBuildings;
           const mLabel = tile.mortgaged
             ? `Unmortgage (-৳${unmortCost})`
