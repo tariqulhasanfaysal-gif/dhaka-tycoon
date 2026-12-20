@@ -856,13 +856,19 @@ function leaveCurrentRoom(socket, { intentional = false } = {}) {
   if (player.socketId !== socket.id) return;
 
   if (intentional && !room.started) {
+    const wasHost = player.seat === room.hostSeat;
     room.players.splice(playerIdx, 1);
     if (room.players.length === 0) {
       delete rooms[prevCode];
       return;
     }
+    if (wasHost) room.hostSeat = -1;
     reindexLobbyPlayers(room);
-    migrateHostIfNeeded(room, { immediate: true });
+    if (wasHost && room.players[room.hostSeat]) {
+      addLog(room, `👑 ${room.players[room.hostSeat].name} is now the room host.`);
+    } else {
+      migrateHostIfNeeded(room, { immediate: true });
+    }
     addLog(room, `${player.name} left the lobby.`);
     io.to(prevCode).emit('roomUpdate', sanitizeRoom(room));
     return;
@@ -960,12 +966,32 @@ setInterval(() => {
         }
       }
 
+      room.timerErrorCount = 0;
       if (changed) {
         io.to(code).emit('roomUpdate', sanitizeRoom(room));
       }
     } catch (err) {
       console.error(`[Timer Error] room=${code}`, err);
-      room.phaseDeadline = null;
+      room.timerErrorCount = (room.timerErrorCount || 0) + 1;
+      if (room.timerErrorCount >= 3) {
+        room.timerErrorCount = 0;
+        room.pendingCard = null;
+        room.auction = null;
+        room.trade = null;
+        if (room.started && room.phase !== 'GAME_OVER') {
+          if (room.phase === 'DEBT_RESOLUTION' && room.debt) {
+            const debtor = room.players.find(p => p.seat === room.debt.debtorSeat);
+            const creditorSeat = room.debt.creditorSeat;
+            room.debt = null;
+            if (debtor && !debtor.bankrupt) executeBankruptcy(room, debtor, creditorSeat);
+          } else {
+            advanceTurn(room);
+          }
+          io.to(code).emit('roomUpdate', sanitizeRoom(room));
+        }
+      } else if (room.started && room.phase !== 'GAME_OVER') {
+        room.phaseDeadline = Date.now() + 15000;
+      }
     }
   });
 }, 1000);
@@ -1701,8 +1727,17 @@ io.on('connection', (socket) => {
     if (!fromP || !toP) return reply(false, 'Player not available.');
     if (!toP.connected) return reply(false, `${toP.name} is currently offline.`);
 
-    const offerCash = Number.isInteger(data.offerCash) && data.offerCash >= 0 ? data.offerCash : 0;
-    const requestCash = Number.isInteger(data.requestCash) && data.requestCash >= 0 ? data.requestCash : 0;
+    let offerCash = Number.isInteger(data.offerCash) && data.offerCash >= 0 ? data.offerCash : 0;
+    let requestCash = Number.isInteger(data.requestCash) && data.requestCash >= 0 ? data.requestCash : 0;
+    if (offerCash > 0 && requestCash > 0) {
+      if (offerCash >= requestCash) {
+        offerCash -= requestCash;
+        requestCash = 0;
+      } else {
+        requestCash -= offerCash;
+        offerCash = 0;
+      }
+    }
     if (offerCash > fromP.cash || requestCash > toP.cash) {
       return reply(false, 'Cash amount exceeds available balance.');
     }
