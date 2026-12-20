@@ -1127,11 +1127,294 @@
     .modal-header { padding: 10px; border-radius: 8px; text-align: center; font-weight: 900; margin-bottom: 12px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
     .rent-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); }
     .hint-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
-    .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-    .trade-box { background: var(--panel-dark); border: 1px solid var(--border); border-radius: 8px; padding: 8px; max-height: 150px; overflow-y: auto; font-size: 12px; }
-    .trade-item { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
-    .trade-item input { width: auto; }
-    .mort-tag { font-size: 9.5px; color: #fca5a5; font-weight: 800; }
+    /* SIMPLIFIED VISUAL TRADE BUILDER & DEAL POPUP */
+    .modal.modal-trade { max-width: 540px; padding: 14px 16px; }
+    .trade-step-label {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #5eead4;
+      margin: 8px 0 6px;
+    }
+    .trade-partner-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .partner-pill {
+      flex: 1 1 115px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--panel-dark);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: 0.15s;
+    }
+    .partner-pill.selected {
+      border-color: #5eead4;
+      background: #1a4046;
+      box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.35);
+    }
+    .partner-pill-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.2;
+    }
+    .partner-pill-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .partner-pill-sub { font-size: 10.5px; color: #6ee7b7; font-weight: 700; }
+
+    .trade-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    @media (max-width: 560px) {
+      .trade-columns { grid-template-columns: 1fr; }
+    }
+    .trade-side {
+      background: var(--panel-dark);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .trade-side.give-side { border-color: rgba(245, 158, 11, 0.65); }
+    .trade-side.get-side { border-color: rgba(16, 185, 129, 0.7); }
+    .trade-side-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .give-side .trade-side-head { color: #fbbf24; }
+    .get-side .trade-side-head { color: #34d399; }
+
+    .trade-cash-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .trade-cash-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .trade-cash-input-row span { font-weight: 900; font-size: 15px; color: #6ee7b7; }
+    .trade-cash-input-row input {
+      padding: 5px 8px;
+      font-size: 16px;
+      font-weight: 800;
+      border-radius: 7px;
+      text-align: right;
+    }
+    .cash-quick-btns {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .cash-qbtn {
+      flex: 1;
+      min-width: 40px;
+      padding: 4px 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-light);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .cash-qbtn:hover:not(:disabled) { background: #2d5960; }
+    .cash-qbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .trade-prop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 175px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .trade-prop-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: 0.12s;
+    }
+    .trade-prop-card:hover { background: rgba(255, 255, 255, 0.09); }
+    .trade-prop-card.picked {
+      border-color: #5eead4;
+      background: rgba(44, 168, 158, 0.24);
+    }
+    .trade-prop-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .trade-prop-bar {
+      width: 9px;
+      height: 22px;
+      border-radius: 3px;
+      border: 1px solid #111;
+      flex-shrink: 0;
+    }
+    .trade-prop-name {
+      font-size: 12px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .trade-prop-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .trade-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .trade-prop-card.picked .trade-check {
+      background: #10b981;
+      border-color: #10b981;
+      color: #052016;
+    }
+    .mort-tag {
+      font-size: 9px;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    .trade-summary-box {
+      margin-top: 10px;
+      background: #0b1c1f;
+      border: 1.5px solid #2d5960;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .trade-summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .trade-val-hint {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(255,255,255,0.12);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Incoming / Outgoing Trade Popup Two-Column Deal Card */
+    .deal-split {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      text-align: left;
+    }
+    .deal-col {
+      background: rgba(8, 22, 24, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .deal-col.col-get { border-color: rgba(16, 185, 129, 0.75); }
+    .deal-col.col-give { border-color: rgba(245, 158, 11, 0.75); }
+    .deal-col-title {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .col-get .deal-col-title { color: #34d399; }
+    .col-give .deal-col-title { color: #fbbf24; }
+    .deal-cash-pill {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+      width: fit-content;
+    }
+    .col-get .deal-cash-pill { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #10b981; }
+    .col-give .deal-cash-pill { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid #f59e0b; }
+    .deal-tile-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 3px 5px;
+      border-radius: 5px;
+      color: #fff;
+    }
+    .deal-tile-dot {
+      width: 8px;
+      height: 14px;
+      border-radius: 2px;
+      border: 1px solid #111;
+      flex-shrink: 0;
+    }
+    .deal-empty { font-size: 11px; color: var(--muted); font-style: italic; }
     .hidden { display: none !important; }
     .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid var(--accent); color: #fff; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 100; max-width: 92vw; text-align: center; }
     .toast.err { background: var(--danger); border-color: #fca5a5; }
@@ -1228,7 +1511,7 @@
 
   <!-- TRADE BUILDER MODAL -->
   <div id="tradeModal" class="modal-bg hidden" onclick="if(event.target===this) closeTradeModal()">
-    <div class="modal" id="tradeModalContent"></div>
+    <div class="modal modal-trade" id="tradeModalContent"></div>
   </div>
 
 <script>
@@ -1323,6 +1606,8 @@
   let visualPos = {};
   let activeOutcomeEvent = null; // Holds structured lastEvent until player presses Continue
   let debtTab = 'menu'; // 'menu' | 'mortgage' | 'sell'
+  let tradeDraft = { toSeat: null, offerCash: 0, requestCash: 0, offerTiles: [], requestTiles: [] };
+  let pendingCounterSeat = null;
 
   // Double-click guard
   const actionCooldowns = {};
@@ -1440,6 +1725,7 @@
     lastAnimatedEventId = 0;
     activeOutcomeEvent = null;
     debtTab = 'menu';
+    pendingCounterSeat = null;
     localPhaseDeadline = null;
     localTradeDeadline = null;
     currentRoom = null;
@@ -1765,9 +2051,11 @@
      RACE-FREE ROOM UPDATE ORCHESTRATOR
      ===================================================================== */
   socket.on('roomUpdate', async (room) => {
+    // Capture previous snapshot and advance prevRoomSnapshot SYNCHRONOUSLY before any await
     const prev = prevRoomSnapshot;
+    const roomCopy = deepClone(room);
+    prevRoomSnapshot = roomCopy;
 
-    // Anchor local deadlines from server remainingMs (immune to client clock skew)
     localPhaseDeadline = typeof room.phaseRemainingMs === 'number'
       ? Date.now() + room.phaseRemainingMs
       : null;
@@ -1786,7 +2074,6 @@
       activeOutcomeEvent = null;
       lastAnimatedEventId = 0;
       boardInitialized = false;
-      prevRoomSnapshot = deepClone(room);
       document.body.classList.remove('in-game');
       document.getElementById('topTradeBtn').classList.add('hidden');
       document.getElementById('lobbyScreen').classList.remove('hidden');
@@ -1799,7 +2086,6 @@
     document.getElementById('lobbyScreen').classList.add('hidden');
     document.getElementById('gameScreen').classList.remove('hidden');
 
-    // First game frame OR rematch reset (lastEvent cleared / player count changed)
     const isRematchReset = boardInitialized && prev && prev.phase === 'GAME_OVER' && room.phase === 'ROLL';
     if (!boardInitialized || isRematchReset) {
       animSeq++;
@@ -1812,11 +2098,9 @@
       renderAllPopups(room);
       positionAllTokens(room);
       requestAnimationFrame(() => positionAllTokens(room));
-      prevRoomSnapshot = deepClone(room);
       return;
     }
 
-    // Reset inline debt tab & show green toast when debt is auto-settled
     if (room.phase !== 'DEBT_RESOLUTION') {
       if (prev && prev.phase === 'DEBT_RESOLUTION' && prev.debt) {
         const prevDebtor = room.players.find(p => p.seat === prev.debt.debtorSeat);
@@ -1827,7 +2111,15 @@
       debtTab = 'menu';
     }
 
-    // Clear stale outcome popups if the turn moved on or entered Card Reveal/Auction/Game Over
+    // If user clicked Counter-Offer on an incoming trade, open builder once server clears the declined trade
+    if (!room.trade && pendingCounterSeat !== null) {
+      const target = pendingCounterSeat;
+      pendingCounterSeat = null;
+      if (['ROLL', 'END_TURN'].includes(room.phase)) {
+        setTimeout(() => openTradeModal(target), 60);
+      }
+    }
+
     if (activeOutcomeEvent && (
       ['CARD_REVEAL', 'AUCTION', 'GAME_OVER'].includes(room.phase) ||
       (prev && prev.turnIndex !== room.turnIndex)
@@ -1841,10 +2133,8 @@
     );
 
     if (isNewAnimatedEvent) {
-      // Lock immediately so concurrent disconnect/mortgage updates NEVER replay this roll
       lastAnimatedEventId = ev.id;
 
-      // If tab is hidden, skip animations completely so timers never fall behind
       if (document.hidden) {
         animSeq++;
         isAnimatingTurn = false;
@@ -1856,7 +2146,6 @@
         renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
         positionAllTokens(room);
         renderAllPopups(room);
-        prevRoomSnapshot = deepClone(room);
         if (openModalTileId !== null) renderTileModal(openModalTileId);
         return;
       }
@@ -1864,9 +2153,20 @@
       const mySeq = ++animSeq;
       isAnimatingTurn = true;
       activeOutcomeEvent = null;
+      document.getElementById('diceStage')?.classList.add('hidden');
 
-      // Keep previous visual positions until token hopping runs
+      // Snap non-moving tokens in case an earlier animation was interrupted
+      const movingSeat = ev.actor ? ev.actor.seat : -1;
+      room.players.forEach(p => {
+        if (p.seat !== movingSeat) {
+          visualPos[p.seat] = p.pos;
+        } else if (ev.moveLegs && ev.moveLegs.length > 0) {
+          visualPos[p.seat] = ev.moveLegs[0].from;
+        }
+      });
+
       renderStaticBoardAndSidebar(prev || room, { hideCenterPopup: true });
+      positionAllTokens(prev || room);
 
       if (ev.rolled) {
         await playDiceRollAnimation(ev.dice, mySeq);
@@ -1880,7 +2180,6 @@
         if (mySeq !== animSeq || document.hidden) return;
       }
 
-      // Sync to LATEST currentRoom (in case sidebar updates arrived during animation)
       currentRoom.players.forEach(p => { visualPos[p.seat] = p.pos; });
       isAnimatingTurn = false;
 
@@ -1890,15 +2189,12 @@
 
       renderStaticBoardAndSidebar(currentRoom, { hideCenterPopup: false });
       positionAllTokens(currentRoom);
-      triggerCashflowFX(prev, currentRoom);
+      triggerCashflowFX(prev, roomCopy);
       renderAllPopups(currentRoom);
     } else if (isAnimatingTurn) {
-      // Mid-animation background update (e.g. player disconnected or mortgaged):
-      // Refresh sidebar & tile ownership quietly WITHOUT interrupting or replaying the roll!
       renderStaticBoardAndSidebar(room, { hideCenterPopup: true });
       triggerCashflowFX(prev, room);
     } else {
-      // Regular non-roll update (buy, auction bid, trade, mortgage, end turn, rematch)
       room.players.forEach(p => { visualPos[p.seat] = p.pos; });
       renderStaticBoardAndSidebar(room, { hideCenterPopup: false });
       positionAllTokens(room);
@@ -1907,7 +2203,6 @@
     }
 
     if (openModalTileId !== null) renderTileModal(openModalTileId);
-    prevRoomSnapshot = deepClone(room);
   });
 
   async function playDiceRollAnimation(finalDice, seq) {
@@ -1919,31 +2214,35 @@
     stage.classList.remove('hidden');
     banner.classList.add('hidden');
 
-    d0.classList.remove('tumble-a');
-    d1.classList.remove('tumble-b');
-    void d0.offsetWidth;
-    d0.classList.add('tumble-a');
-    d1.classList.add('tumble-b');
+    try {
+      d0.classList.remove('tumble-a');
+      d1.classList.remove('tumble-b');
+      void d0.offsetWidth;
+      d0.classList.add('tumble-a');
+      d1.classList.add('tumble-b');
 
-    for (let i = 0; i < 9; i++) {
-      if (seq !== animSeq || document.hidden) { stage.classList.add('hidden'); return; }
-      d0.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
-      d1.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
-      await sleep(92);
+      for (let i = 0; i < 9; i++) {
+        if (seq !== animSeq || document.hidden) return;
+        d0.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
+        d1.innerHTML = renderDieFaceHtml(Math.floor(Math.random() * 6) + 1);
+        await sleep(92);
+      }
+      if (seq !== animSeq || document.hidden) return;
+
+      d0.innerHTML = renderDieFaceHtml(finalDice[0]);
+      d1.innerHTML = renderDieFaceHtml(finalDice[1]);
+      const sum = finalDice[0] + finalDice[1];
+      banner.textContent = finalDice[0] === finalDice[1]
+        ? `ROLLED ${finalDice[0]} + ${finalDice[1]} = ${sum} (DOUBLES!)`
+        : `ROLLED ${finalDice[0]} + ${finalDice[1]} = ${sum}`;
+      banner.classList.remove('hidden');
+
+      await sleep(1250);
+    } finally {
+      if (seq === animSeq || document.hidden) {
+        stage.classList.add('hidden');
+      }
     }
-    if (seq !== animSeq || document.hidden) { stage.classList.add('hidden'); return; }
-
-    d0.innerHTML = renderDieFaceHtml(finalDice[0]);
-    d1.innerHTML = renderDieFaceHtml(finalDice[1]);
-    const sum = finalDice[0] + finalDice[1];
-    banner.textContent = finalDice[0] === finalDice[1]
-      ? `ROLLED ${finalDice[0]} + ${finalDice[1]} = ${sum} (DOUBLES!)`
-      : `ROLLED ${finalDice[0]} + ${finalDice[1]} = ${sum}`;
-    banner.classList.remove('hidden');
-
-    await sleep(1250);
-    if (seq !== animSeq) return;
-    stage.classList.add('hidden');
   }
 
   async function hopSteps(room, seat, steps, stepDelay, seq) {
@@ -2673,36 +2972,76 @@
       `;
     }
 
-    // 6. PENDING TRADE OFFER (Only shown as popup to the two players involved!)
+    // 6. PENDING TRADE OFFER (Perspective-aware YOU GET vs YOU GIVE — zero confusion!)
     if (room.trade && (room.trade.fromSeat === mySeat || room.trade.toSeat === mySeat)) {
       const fromP = room.players.find(p => p.seat === room.trade.fromSeat);
       const toP = room.players.find(p => p.seat === room.trade.toSeat);
-      const fmtTile = (id) => {
-        const t = room.board[id];
-        return `${esc(t.name)}${t.mortgaged ? ' [M]' : ''}`;
-      };
-      const offerNames = room.trade.offerTiles.map(fmtTile).join(', ') || 'None';
-      const reqNames = room.trade.requestTiles.map(fmtTile).join(', ') || 'None';
+      const isReceiver = room.trade.toSeat === mySeat;
+      const partner = isReceiver ? fromP : toP;
       const tSec = localTradeDeadline ? Math.max(0, Math.ceil((localTradeDeadline - Date.now()) / 1000)) : '--';
 
+      const myGetCash = isReceiver ? room.trade.offerCash : room.trade.requestCash;
+      const myGetTiles = isReceiver ? room.trade.offerTiles : room.trade.requestTiles;
+      const myGiveCash = isReceiver ? room.trade.requestCash : room.trade.offerCash;
+      const myGiveTiles = isReceiver ? room.trade.requestTiles : room.trade.offerTiles;
+
+      const renderDealItems = (cash, tileIds, sign) => {
+        let out = '';
+        if (cash > 0) {
+          out += `<div class="deal-cash-pill">${sign}৳${cash}</div>`;
+        }
+        tileIds.forEach(id => {
+          const t = room.board[id];
+          const sw = GROUP_COLORS[t.group] || '#475569';
+          out += `
+            <div class="deal-tile-pill">
+              <span class="deal-tile-dot" style="background:${sw};"></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.name)}</span>
+              ${t.mortgaged ? '<span class="mort-tag">M</span>' : ''}
+            </div>
+          `;
+        });
+        return out || `<div class="deal-empty">Nothing</div>`;
+      };
+
+      const headTitle = isReceiver
+        ? `🤝 ${esc(fromP.name)} wants to trade`
+        : `🤝 Waiting for ${esc(toP.name)}`;
+
       return `
-        <div class="center-popup">
+        <div class="center-popup" style="border-color:#5eead4;">
           <div class="cp-head">
             <div class="cp-head-row">
-              <div class="cp-title" style="color:#5eead4;">🤝 TRADE OFFER</div>
+              <div class="cp-title" style="color:#5eead4;">${headTitle}</div>
               <span class="timer-pill" id="tradeTimerPill">⏱ ${tSec}s</span>
             </div>
           </div>
           <div class="cp-body">
-            <div style="font-size:13px;font-weight:800;">${esc(fromP.name)} ⇄ ${esc(toP.name)}</div>
-            <div style="font-size:12px;color:#d1fae5;">Offers: <strong>৳${room.trade.offerCash}</strong> + [${offerNames}]</div>
-            <div style="font-size:12px;color:#fef08a;">Requests: <strong>৳${room.trade.requestCash}</strong> + [${reqNames}]</div>
+            ${partner ? `
+              <div class="outcome-actor-pill">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid ${partner.color};">
+                  ${renderTokenIcon(partner.token, 13)}
+                </span>
+                <span>${isReceiver ? `From ${esc(partner.name)}` : `Sent to ${esc(partner.name)}`}</span>
+              </div>
+            ` : ''}
+            <div class="deal-split">
+              <div class="deal-col col-get">
+                <div class="deal-col-title">📥 YOU GET</div>
+                ${renderDealItems(myGetCash, myGetTiles, '+')}
+              </div>
+              <div class="deal-col col-give">
+                <div class="deal-col-title">📤 YOU GIVE</div>
+                ${renderDealItems(myGiveCash, myGiveTiles, '-')}
+              </div>
+            </div>
           </div>
           <div class="cp-footer">
-            ${room.trade.toSeat === mySeat ? `
+            ${isReceiver ? `
               <div class="cp-btn-row">
-                <button class="btn btn-primary" onclick="emitOnce('respondTrade',{accept:true})">ACCEPT</button>
-                <button class="btn btn-danger" onclick="emitOnce('respondTrade',{accept:false})">DECLINE</button>
+                <button class="btn btn-primary" onclick="emitOnce('respondTrade',{accept:true})">✅ ACCEPT</button>
+                <button class="btn btn-gold" onclick="counterTrade(${fromP.seat})">🔄 COUNTER</button>
+                <button class="btn btn-danger" onclick="emitOnce('respondTrade',{accept:false})">❌ DECLINE</button>
               </div>
             ` : `<button class="btn btn-secondary" onclick="emitOnce('cancelTrade')">Cancel Offer</button>`}
           </div>
@@ -2867,7 +3206,18 @@
     document.getElementById('propModal').classList.add('hidden');
   }
 
-  function openTradeModal() {
+  function getTradableTilesForSeat(room, seat) {
+    return room.board.filter(
+      t => t.ownerSeat === seat && t.houses === 0 && !(t.group && room.board.some(g => g.group === t.group && g.houses > 0))
+    );
+  }
+
+  function counterTrade(partnerSeat) {
+    pendingCounterSeat = partnerSeat;
+    emitOnce('respondTrade', { accept: false });
+  }
+
+  function openTradeModal(preselectSeat = null) {
     if (!currentRoom) return;
     if (!['ROLL', 'END_TURN'].includes(currentRoom.phase)) {
       return showToast('Trades can only be proposed during Roll or End Turn.', true);
@@ -2878,67 +3228,230 @@
       return showToast('No online opponents available to trade with.', true);
     }
 
-    const myTradable = currentRoom.board.filter(
-      t => t.ownerSeat === mySeat && t.houses === 0 && !(t.group && currentRoom.board.some(g => g.group === t.group && g.houses > 0))
-    );
+    const chosenPartner = onlineOthers.find(p => p.seat === preselectSeat) || onlineOthers[0];
+    tradeDraft = {
+      toSeat: chosenPartner.seat,
+      offerCash: 0,
+      requestCash: 0,
+      offerTiles: [],
+      requestTiles: []
+    };
 
-    document.getElementById('tradeModalContent').innerHTML = `
-      <div class="modal-header" style="background:var(--teal-btn)">🤝 Propose Trade</div>
-      <label>Trade With (Online Players)</label>
-      <select id="tradeTargetSelect" onchange="updateTradePartnerTiles()">
-        ${onlineOthers.map(p => `<option value="${p.seat}">${esc(p.name)} (${TOKEN_MAP[p.token]?.label || 'Token'}) — ৳${p.cash}</option>`).join('')}
-      </select>
-
-      <div class="trade-grid">
-        <div>
-          <label>You Offer (Max ৳${me.cash})</label>
-          <input id="tradeOfferCash" type="number" min="0" max="${me.cash}" value="0" />
-          <div class="trade-box" style="margin-top:6px;">
-            ${myTradable.map(t => `
-              <label class="trade-item">
-                <input type="checkbox" class="offer-tile-cb" value="${t.id}" />
-                <span>${esc(t.name)} ${t.mortgaged ? '<span class="mort-tag">[M]</span>' : ''}</span>
-              </label>
-            `).join('') || '<span style="color:var(--muted);">No tradable tiles</span>'}
-          </div>
-        </div>
-        <div>
-          <label>You Request</label>
-          <input id="tradeRequestCash" type="number" min="0" value="0" />
-          <div class="trade-box" id="partnerTradeTiles" style="margin-top:6px;"></div>
-        </div>
-      </div>
-
-      <button id="sendTradeBtn" class="btn btn-primary" onclick="submitTrade()">Send Trade Offer</button>
-      <button class="btn btn-danger" onclick="closeTradeModal()">Cancel</button>
-    `;
-    updateTradePartnerTiles();
+    renderTradeModal();
     document.getElementById('tradeModal').classList.remove('hidden');
   }
 
-  function updateTradePartnerTiles() {
-    const targetSeat = Number(document.getElementById('tradeTargetSelect').value);
-    const partnerTiles = currentRoom.board.filter(
-      t => t.ownerSeat === targetSeat && t.houses === 0 && !(t.group && currentRoom.board.some(g => g.group === t.group && g.houses > 0))
+  function selectTradePartner(seat) {
+    if (tradeDraft.toSeat === seat) return;
+    tradeDraft.toSeat = seat;
+    tradeDraft.requestCash = 0;
+    tradeDraft.requestTiles = [];
+    renderTradeModal();
+  }
+
+  function toggleTradeTile(side, tileId) {
+    const arr = side === 'offer' ? tradeDraft.offerTiles : tradeDraft.requestTiles;
+    const idx = arr.indexOf(tileId);
+    if (idx === -1) arr.push(tileId);
+    else arr.splice(idx, 1);
+    renderTradeModal();
+  }
+
+  function adjustTradeCash(side, delta, isAbsolute = false) {
+    if (!currentRoom) return;
+    const me = currentRoom.players.find(p => p.seat === mySeat);
+    const partner = currentRoom.players.find(p => p.seat === tradeDraft.toSeat);
+    if (!me || !partner) return;
+
+    const maxCash = side === 'offer' ? me.cash : partner.cash;
+    const currentVal = side === 'offer' ? tradeDraft.offerCash : tradeDraft.requestCash;
+    const nextVal = Math.max(0, Math.min(maxCash, Math.floor(isAbsolute ? delta : currentVal + delta)));
+
+    if (side === 'offer') {
+      tradeDraft.offerCash = nextVal;
+      if (nextVal > 0) tradeDraft.requestCash = 0;
+    } else {
+      tradeDraft.requestCash = nextVal;
+      if (nextVal > 0) tradeDraft.offerCash = 0;
+    }
+    renderTradeModal();
+  }
+
+  function renderTradeModal() {
+    if (!currentRoom) return;
+    const me = currentRoom.players.find(p => p.seat === mySeat);
+    const onlineOthers = currentRoom.players.filter(p => p.seat !== mySeat && !p.bankrupt && p.connected);
+    if (!me || onlineOthers.length === 0) {
+      closeTradeModal();
+      return;
+    }
+    let partner = onlineOthers.find(p => p.seat === tradeDraft.toSeat);
+    if (!partner) {
+      partner = onlineOthers[0];
+      tradeDraft.toSeat = partner.seat;
+      tradeDraft.requestCash = 0;
+      tradeDraft.requestTiles = [];
+    }
+
+    tradeDraft.offerCash = Math.max(0, Math.min(me.cash, tradeDraft.offerCash));
+    tradeDraft.requestCash = Math.max(0, Math.min(partner.cash, tradeDraft.requestCash));
+
+    const myTradable = getTradableTilesForSeat(currentRoom, mySeat);
+    const partnerTradable = getTradableTilesForSeat(currentRoom, partner.seat);
+    const hasBlockedBuildings = currentRoom.board.some(
+      t => (t.ownerSeat === mySeat || t.ownerSeat === partner.seat) && t.houses > 0
     );
-    document.getElementById('partnerTradeTiles').innerHTML = partnerTiles.map(t => `
-      <label class="trade-item">
-        <input type="checkbox" class="req-tile-cb" value="${t.id}" />
-        <span>${esc(t.name)} ${t.mortgaged ? '<span class="mort-tag">[M]</span>' : ''}</span>
-      </label>
-    `).join('') || '<span style="color:var(--muted);">No tradable tiles</span>';
+
+    tradeDraft.offerTiles = tradeDraft.offerTiles.filter(id => myTradable.some(t => t.id === id));
+    tradeDraft.requestTiles = tradeDraft.requestTiles.filter(id => partnerTradable.some(t => t.id === id));
+
+    const renderPropCards = (tiles, pickedIds, side) => {
+      if (tiles.length === 0) {
+        return `<div class="deal-empty" style="padding:8px 4px;text-align:center;">No tradable properties</div>`;
+      }
+      return tiles.map(t => {
+        const picked = pickedIds.includes(t.id);
+        const sw = GROUP_COLORS[t.group] || '#475569';
+        return `
+          <button type="button" class="trade-prop-card ${picked ? 'picked' : ''}" onclick="toggleTradeTile('${side}', ${t.id})">
+            <span class="trade-prop-left">
+              <span class="trade-prop-bar" style="background:${sw};"></span>
+              <span class="trade-prop-name">${esc(t.name)}</span>
+              ${t.mortgaged ? '<span class="mort-tag">M</span>' : ''}
+            </span>
+            <span class="trade-prop-right">
+              <span>৳${t.price}</span>
+              <span class="trade-check">${picked ? '✓' : ''}</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+    };
+
+    const tileValue = (t) => (t.mortgaged ? Math.floor(t.price / 2) : t.price);
+    const giveParts = [];
+    const getParts = [];
+    if (tradeDraft.offerCash > 0) giveParts.push(`৳${tradeDraft.offerCash}`);
+    tradeDraft.offerTiles.forEach(id => {
+      const t = currentRoom.board[id];
+      giveParts.push(`${esc(t.name)}${t.mortgaged ? ' [M]' : ''}`);
+    });
+    if (tradeDraft.requestCash > 0) getParts.push(`৳${tradeDraft.requestCash}`);
+    tradeDraft.requestTiles.forEach(id => {
+      const t = currentRoom.board[id];
+      getParts.push(`${esc(t.name)}${t.mortgaged ? ' [M]' : ''}`);
+    });
+
+    const giveVal = tradeDraft.offerCash + tradeDraft.offerTiles.reduce((s, id) => s + tileValue(currentRoom.board[id]), 0);
+    const getVal = tradeDraft.requestCash + tradeDraft.requestTiles.reduce((s, id) => s + tileValue(currentRoom.board[id]), 0);
+    const hasAnything = giveParts.length > 0 || getParts.length > 0;
+
+    document.getElementById('tradeModalContent').innerHTML = `
+      <div class="modal-header" style="background:var(--teal-btn)">🤝 Make a Trade</div>
+
+      <div class="trade-step-label">1. Pick who to trade with</div>
+      <div class="trade-partner-row">
+        ${onlineOthers.map(p => {
+          const pCount = getTradableTilesForSeat(currentRoom, p.seat).length;
+          return `
+            <button type="button" class="partner-pill ${p.seat === partner.seat ? 'selected' : ''}" onclick="selectTradePartner(${p.seat})">
+              <span class="p-avatar" style="border-color:${p.color};width:26px;height:26px;">${renderTokenIcon(p.token, 17)}</span>
+              <span class="partner-pill-meta">
+                <span class="partner-pill-name">${esc(p.name)}</span>
+                <span class="partner-pill-sub">৳${p.cash} • ${pCount} prop${pCount === 1 ? '' : 's'}</span>
+              </span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="trade-step-label">2. Tap properties or add cash</div>
+      <div class="trade-columns">
+        <div class="trade-side give-side">
+          <div class="trade-side-head">
+            <span>📤 YOU GIVE</span>
+            <span>Max ৳${me.cash}</span>
+          </div>
+          <div class="trade-cash-box">
+            <div class="trade-cash-input-row">
+              <span>৳</span>
+              <input type="number" min="0" max="${me.cash}" value="${tradeDraft.offerCash}"
+                     onchange="adjustTradeCash('offer', Number(this.value) || 0, true)" />
+            </div>
+            <div class="cash-quick-btns">
+              <button type="button" class="cash-qbtn" ${tradeDraft.offerCash + 50 > me.cash ? 'disabled' : ''} onclick="adjustTradeCash('offer', 50)">+50</button>
+              <button type="button" class="cash-qbtn" ${tradeDraft.offerCash + 100 > me.cash ? 'disabled' : ''} onclick="adjustTradeCash('offer', 100)">+100</button>
+              <button type="button" class="cash-qbtn" ${tradeDraft.offerCash + 200 > me.cash ? 'disabled' : ''} onclick="adjustTradeCash('offer', 200)">+200</button>
+              <button type="button" class="cash-qbtn" ${tradeDraft.offerCash === 0 ? 'disabled' : ''} onclick="adjustTradeCash('offer', 0, true)">0</button>
+            </div>
+          </div>
+          <div class="trade-prop-list">
+            ${renderPropCards(myTradable, tradeDraft.offerTiles, 'offer')}
+          </div>
+        </div>
+
+        <div class="trade-side get-side">
+          <div class="trade-side-head">
+            <span>📥 YOU GET (${esc(safeShortName(partner.name, 8))})</span>
+            <span>Max ৳${partner.cash}</span>
+          </div>
+          <div class="trade-cash-box">
+            <div class="trade-cash-input-row">
+              <span>৳</span>
+              <input type="number" min="0" max="${partner.cash}" value="${tradeDraft.requestCash}"
+                     onchange="adjustTradeCash('request', Number(this.value) || 0, true)" />
+            </div>
+            <div class="cash-quick-btns">
+              <button type="button" class="cash-qbtn" ${tradeDraft.requestCash + 50 > partner.cash ? 'disabled' : ''} onclick="adjustTradeCash('request', 50)">+50</button>
+              <button type="button" class="cash-qbtn" ${tradeDraft.requestCash + 100 > partner.cash ? 'disabled' : ''} onclick="adjustTradeCash('request', 100)">+100</button>
+              <button type="button" class="cash-qbtn" ${tradeDraft.requestCash + 200 > partner.cash ? 'disabled' : ''} onclick="adjustTradeCash('request', 200)">+200</button>
+              <button type="button" class="cash-qbtn" ${tradeDraft.requestCash === 0 ? 'disabled' : ''} onclick="adjustTradeCash('request', 0, true)">0</button>
+            </div>
+          </div>
+          <div class="trade-prop-list">
+            ${renderPropCards(partnerTradable, tradeDraft.requestTiles, 'request')}
+          </div>
+        </div>
+      </div>
+
+      <div class="trade-summary-box">
+        <div class="trade-summary-row">
+          <span style="color:#fbbf24;font-weight:800;">📤 You give:</span>
+          <span style="text-align:right;font-weight:700;">${giveParts.length ? giveParts.join(' + ') : '<span class="deal-empty">Nothing</span>'}</span>
+        </div>
+        <div class="trade-summary-row" style="margin-top:3px;">
+          <span style="color:#34d399;font-weight:800;">📥 You get:</span>
+          <span style="text-align:right;font-weight:700;">${getParts.length ? getParts.join(' + ') : '<span class="deal-empty">Nothing</span>'}</span>
+        </div>
+        ${hasAnything ? `
+          <div class="trade-val-hint">
+            <span>Est. value giving: <strong>৳${giveVal}</strong></span>
+            <span>Est. value getting: <strong>৳${getVal}</strong></span>
+          </div>
+        ` : ''}
+      </div>
+
+      ${hasBlockedBuildings ? `<div class="hint-note">Note: Color groups with buildings are hidden until buildings are sold.</div>` : ''}
+
+      <div class="cp-btn-row" style="margin-top:10px;">
+        <button id="sendTradeBtn" class="btn btn-primary" ${!hasAnything ? 'disabled' : ''} onclick="submitTrade()">Send Offer to ${esc(partner.name)}</button>
+        <button class="btn btn-danger" style="flex:0.45;" onclick="closeTradeModal()">Cancel</button>
+      </div>
+    `;
   }
 
   function submitTrade() {
     const sendBtn = document.getElementById('sendTradeBtn');
-    const toSeat = Number(document.getElementById('tradeTargetSelect').value);
-    const offerCash = Math.max(0, Math.floor(Number(document.getElementById('tradeOfferCash').value) || 0));
-    const requestCash = Math.max(0, Math.floor(Number(document.getElementById('tradeRequestCash').value) || 0));
-    const offerTiles = [...document.querySelectorAll('.offer-tile-cb:checked')].map(cb => Number(cb.value));
-    const requestTiles = [...document.querySelectorAll('.req-tile-cb:checked')].map(cb => Number(cb.value));
+    const payload = {
+      toSeat: tradeDraft.toSeat,
+      offerCash: Math.max(0, Math.floor(Number(tradeDraft.offerCash) || 0)),
+      offerTiles: [...tradeDraft.offerTiles],
+      requestCash: Math.max(0, Math.floor(Number(tradeDraft.requestCash) || 0)),
+      requestTiles: [...tradeDraft.requestTiles]
+    };
 
     if (sendBtn) sendBtn.disabled = true;
-    socket.emit('proposeTrade', { toSeat, offerCash, offerTiles, requestCash, requestTiles }, (res) => {
+    socket.emit('proposeTrade', payload, (res) => {
       if (sendBtn) sendBtn.disabled = false;
       if (res && res.ok) {
         closeTradeModal();
